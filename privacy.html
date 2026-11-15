@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy · Clear Sky for the Eclipse</title>
+    <meta name="description" content="Privacy policy of Clear Sky for the Eclipse" />
+    <script type="module" src="./src/privacy.ts"></script>
+  </head>
+  <body class="policy-page">
+    <header class="policy-header">
+      <a href="./" class="policy-back">← Back to Clear Sky for the Eclipse</a>
+    </header>
+    <main class="policy">
+      <h1>Privacy policy</h1>
+      <p class="muted">Last updated: <time id="policy-date" datetime="2026-11-15">November 15, 2026</time></p>
+      <p>
+        Clear Sky for the Eclipse is a free web app that shows the cloud forecast along your line of sight to a solar eclipse.
+        It has no accounts and no backend: everything you create stays in your browser. It measures traffic with a
+        privacy-friendly analytics tool that I host myself, and it loads data directly from the weather, map and
+        OpenStreetMap services listed below. This page explains what is processed and why.
+      </p>
+
+      <h2>Who is responsible</h2>
+      <p>Alexander Rondón, reachable at <a href="mailto:me@alexkander.dev">me@alexkander.dev</a>, is the data controller for this app.</p>
+
+      <h2>What data is processed</h2>
+      <h3>When you open the app</h3>
+      <p>Like any website, the servers that deliver the app receive your IP address, browser user agent and the page you request. This happens through the hosting providers:</p>
+      <ul>
+        <li>
+          <strong>eclipse-weather.alexkander.dev</strong> is self-hosted and delivered through Cloudflare, Inc., which processes your IP address as a provider (CDN and HTTPS). My own access logs are kept for a maximum of 14 days. See the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
+        </li>
+        <li>
+          <strong>alexkander.github.io/eclipse-weather</strong> is a mirror hosted by GitHub, Inc., which may keep server logs for security purposes. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.
+        </li>
+      </ul>
+      <p>This data is used only to deliver the app and keep it secure. The legal basis is my legitimate interest in operating a functional and secure website (Article 6(1)(f) GDPR).</p>
+
+      <h3>Analytics</h3>
+      <p>
+        On eclipse-weather.alexkander.dev, I use Umami, an open-source analytics tool, to understand how the app is used:
+        how often it is opened, where visitors come from (the referring site), and when and from which region they visit.
+        It runs on my own server at stats.alexkander.dev; the data is not shared with anyone, not used for advertising,
+        and not combined with other sources. The GitHub Pages mirror is not measured.
+      </p>
+      <p>For each visit, it records:</p>
+      <ul>
+        <li>that the app was opened, the referring site, and links you follow to other sites (only their domain);</li>
+        <li>your country, region and city, derived from your IP address with a database on my server (nothing is sent to third parties for this);</li>
+        <li>your browser, operating system, device type, screen size and language.</li>
+      </ul>
+      <p>
+        It never records your sessions, pins, coordinates, forecasts or anything you type. Your IP address is used only
+        at the moment of the visit, to derive your approximate location and an anonymous visit identifier that changes
+        every month. It is never stored. No cookies are set, and analytics writes nothing to your device, so you cannot
+        be recognized across months or across other sites.
+      </p>
+      <p>
+        The legal basis is my legitimate interest in knowing how the app is used in order to improve it (Article 6(1)(f)
+        GDPR). Data is kept for a maximum of 24 months and then deleted automatically; deleted data may remain in
+        backups for up to 6 more months.
+      </p>
+      <p>
+        You can object at any time: analytics does not load if your browser sends a Do Not Track or Global Privacy
+        Control signal, or if you opt out here. Opting out stores a single flag in this browser so the choice is
+        remembered.
+      </p>
+      <div class="policy-actions">
+        <button type="button" id="analytics-opt-out" hidden>Opt out of analytics</button>
+        <p id="analytics-status" role="status" aria-live="polite"></p>
+        <noscript><p>JavaScript is needed for the opt-out button. Turning on Do Not Track or Global Privacy Control in your browser has the same effect.</p></noscript>
+      </div>
+
+      <h3>Services the app calls directly from your browser</h3>
+      <p>
+        To show the forecast, your browser requests data directly from these services when you press Load or view the
+        map. Each of them receives your IP address, your browser user agent and the request itself. The app never sends
+        them your pin names, session names or anything else you created. The legal basis is providing the service you
+        request (Article 6(1)(b) GDPR) and my legitimate interest in doing so with the providers below (Article 6(1)(f)
+        GDPR).
+      </p>
+      <ul>
+        <li>
+          <strong>Open-Meteo</strong>, operated by OpenMeteo GmbH, Switzerland: hourly forecasts. It receives the
+          coordinates (rounded to about 100 m) of the towns and villages of the provinces you load, and the dates.
+          Switzerland is covered by an adequacy decision of the European Commission. See the
+          <a href="https://open-meteo.com/en/terms#privacy">Open-Meteo privacy policy</a>.
+        </li>
+        <li>
+          <strong>Nominatim</strong>, operated by the OpenStreetMap Foundation, United Kingdom: province boundaries. It
+          receives the OpenStreetMap ids of the provinces you load. The United Kingdom is covered by an adequacy decision
+          of the European Commission. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF Privacy Policy</a>.
+        </li>
+        <li>
+          <strong>Overpass API</strong> servers, which return the list of provinces, their neighbours and their places.
+          They receive the province areas being queried. The app asks the first server below and only moves to the next
+          one if it fails. All of them are in the European Union:
+          <ul>
+            <li>Kumi Systems e.U., Austria (overpass.kumi.systems); see its <a href="https://kumi.systems/en/legal/">privacy and legal notice</a>;</li>
+            <li>Private.coffee, a non-profit association in Austria (overpass.private.coffee); see its <a href="https://private.coffee/privacy.html">privacy policy</a>;</li>
+            <li>FOSSGIS e.V., Germany (overpass-api.de); see its <a href="https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen">terms of use and privacy information</a>.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Esri</strong>, operated by Environmental Systems Research Institute, Inc., United States: the basemap
+          tiles. It receives the area of the map being viewed. Transfers rely on the EU-US Data Privacy Framework, under
+          which Esri is certified. See the
+          <a href="https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement">Esri Privacy Statement</a>.
+        </li>
+      </ul>
+
+      <h2>Data stored on your device</h2>
+      <p>
+        Everything you create (sessions, pins, downloaded forecasts, provinces and places, and your settings such as
+        the theme) is stored only in your browser's IndexedDB, together with the analytics opt-out flag in local
+        storage if you set it. This data never leaves your device and never reaches me. Export creates a file on your
+        device. Storing it is strictly necessary to provide the service you request (Article 5(3) of the ePrivacy
+        Directive), so no consent banner is needed. The app sets no cookies.
+      </p>
+      <p>You can delete everything at any time, here or by clearing this site's data in your browser:</p>
+      <div class="policy-actions" id="delete-local-data">
+        <button type="button" id="delete-data" hidden>Delete all local data</button>
+        <p id="delete-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <h2>International transfers</h2>
+      <p>
+        GitHub, Cloudflare and Esri are based in the United States. Transfers of your data to them rely on the EU-US
+        Data Privacy Framework, under which they are certified. Open-Meteo (Switzerland) and the OpenStreetMap
+        Foundation (United Kingdom) are covered by adequacy decisions.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask to access, correct or delete your personal data, restrict or object to its processing, or receive
+        it in a portable format. Email <a href="mailto:me@alexkander.dev">me@alexkander.dev</a> and I will reply
+        within one month. You also have the right to lodge a complaint with a data protection supervisory authority, in
+        particular in the country where you live or work.
+      </p>
+
+      <h2>Changes</h2>
+      <p>This policy is updated whenever the app starts processing data in a new way. The date at the top shows the latest version.</p>
+
+      <h2>Disclaimer</h2>
+      <p>Forecasts and eclipse calculations are provided as is, without warranty. Do not rely on them for safety decisions.</p>
+    </main>
+    <footer class="policy-footer">
+      <a href="./">Clear Sky for the Eclipse</a> · <a href="https://alexkander.dev">alexkander.dev</a> · <a href="https://github.com/alexkander">GitHub</a>
+    </footer>
+  </body>
+</html>

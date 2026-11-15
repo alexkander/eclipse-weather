@@ -13,6 +13,10 @@ interface OpenMeteoLocation {
   hourly?: Record<string, unknown[]> & { time?: string[] };
 }
 
+const COORDINATE_DECIMALS = 3;
+
+const roundCoordinate = (value: number) => value.toFixed(COORDINATE_DECIMALS);
+
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 export async function fetchForecast(
@@ -44,8 +48,8 @@ export async function fetchForecast(
 
 function batchUrl(batch: { lat: number; lon: number }[], firstDay: string, lastDay: string): string {
   const params = new URLSearchParams({
-    latitude: batch.map((point) => point.lat).join(','),
-    longitude: batch.map((point) => point.lon).join(','),
+    latitude: batch.map((point) => roundCoordinate(point.lat)).join(','),
+    longitude: batch.map((point) => roundCoordinate(point.lon)).join(','),
     hourly: ALL_VARIABLE_KEYS.join(','),
     timezone: 'UTC',
     start_date: firstDay,

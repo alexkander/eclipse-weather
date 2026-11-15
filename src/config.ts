@@ -67,6 +67,12 @@ export const FETCHED_PLACE_KINDS: PlaceKind[] = ['city', 'town', 'village'];
 
 export const HOURS_PER_DAY = 24;
 
+export const ANALYTICS = {
+  scriptUrl: 'https://stats.alexkander.dev/script.js',
+  websiteId: '506e4160-8d1e-4a36-930e-3fb6eb3480b6',
+  host: 'eclipse-weather.alexkander.dev',
+};
+
 export const SEED_SESSIONS = [{ id: 'eclipse-2026-08-12', file: 'seed/eclipse-2026-08-12.json' }];
 
 export const RANGE = {
@@ -113,7 +119,8 @@ export const BASEMAP = {
   darkLayer: 'World_Dark_Gray_Base',
   maxNativeZoom: 16,
   maxZoom: 19,
-  attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+  attribution:
+    'Powered by <a href="https://www.esri.com">Esri</a> | Sources: Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, and the GIS user community | Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)',
 };
 
 export const DEFAULT_VIEW = { center: [40.2, -3.6] as [number, number], zoom: 6 };

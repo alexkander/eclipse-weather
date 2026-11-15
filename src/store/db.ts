@@ -103,3 +103,16 @@ export async function replaceAll(name: StoreName, values: unknown[]): Promise<vo
   values.forEach((value) => objectStore.put(value));
   await completion(objectStore.transaction);
 }
+
+export async function deleteAllLocalData(): Promise<void> {
+  if (connection) {
+    (await connection.catch(() => null))?.close();
+    connection = null;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('the app is open in another tab; close it and try again'));
+  });
+}

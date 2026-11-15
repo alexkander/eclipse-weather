@@ -1,4 +1,5 @@
 import './style.css';
+import { startAnalytics } from './analytics';
 import { App } from './ui/app';
 
 function showFatal(message: string): void {
@@ -12,6 +13,8 @@ addEventListener('unhandledrejection', (event) => {
   const reason = event.reason;
   showFatal(`Something went wrong: ${reason instanceof Error ? reason.message : String(reason)}`);
 });
+
+startAnalytics();
 
 App.start().catch((error: unknown) => {
   showFatal(`The app failed to start: ${error instanceof Error ? error.message : String(error)}`);

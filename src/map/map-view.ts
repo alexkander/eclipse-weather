@@ -106,7 +106,7 @@ export class MapView {
     this.tiles = L.tileLayer(BASEMAP.urlTemplate.replace('{layer}', layer), {
       maxZoom: BASEMAP.maxZoom,
       maxNativeZoom: BASEMAP.maxNativeZoom,
-      attribution: `${BASEMAP.attribution} · forecast: Open-Meteo`,
+      attribution: BASEMAP.attribution,
     }).addTo(this.map);
     this.tiles.bringToBack();
   }

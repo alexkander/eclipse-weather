@@ -43,6 +43,11 @@ function defaultSessionName(isoTime: string): string {
   return `Session ${isoTime.slice(0, 10)} ${isoTime.slice(11, 16)} UTC`;
 }
 
+const LOCATE_ICON =
+  '<svg viewBox="0 0 16 16" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15"/></svg>';
+const TRASH_ICON =
+  '<svg viewBox="0 0 16 16" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"/></svg>';
+
 export class App {
   private readonly status = new StatusBar();
   private readonly backup = new BackupDialogs(
@@ -1095,12 +1100,16 @@ export class App {
     this.ui.pins.replaceChildren(
       ...views.map(({ pin, line }) => {
         const details = this.lineDetails(pin, this.sessionEclipse, line);
-        const locate = element('button', { textContent: 'Locate', title: 'Centre the map on this pin' });
+        const locate = element('button', { type: 'button', className: 'icon-button pin-icon', title: 'Locate on map' });
+        locate.setAttribute('aria-label', 'Locate on map');
+        locate.innerHTML = LOCATE_ICON;
         locate.addEventListener('click', () => {
           this.selectPin(pin.id);
           this.map.panTo(pin.lat, pin.lon);
         });
-        const remove = element('button', { textContent: 'Delete', title: 'Delete this pin' });
+        const remove = element('button', { type: 'button', className: 'icon-button pin-icon pin-delete', title: 'Delete pin' });
+        remove.setAttribute('aria-label', 'Delete pin');
+        remove.innerHTML = TRASH_ICON;
         remove.addEventListener('click', () => this.guard(() => this.removePin(pin)));
         const info = element('button', { type: 'button', className: 'pin-info' });
         info.setAttribute('aria-label', 'Pin details');

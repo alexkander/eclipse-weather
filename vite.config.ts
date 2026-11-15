@@ -15,6 +15,11 @@ export default defineConfig({
   define: {
     __COMMIT__: JSON.stringify(currentCommit() ?? ''),
   },
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', privacy: 'privacy.html' },
+    },
+  },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173 },
 });

@@ -749,6 +749,47 @@ button.on {
   color: var(--accent);
 }
 
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+
+.commit:not([hidden]) + .footer-links {
+  margin-left: 0;
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.footer-links > ::before,
+.commit:not([hidden]) + .footer-links > :first-child::before {
+  content: '·';
+  margin: 0 7px;
+  color: var(--muted);
+}
+
+.footer-links > :first-child::before {
+  content: none;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+.footer-links a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .leaflet-container {
   background: var(--background);
   font: inherit;
@@ -874,6 +915,10 @@ button.on {
 
 @media (max-width: 760px) {
   .tagline {
+    display: none;
+  }
+
+  .footer-links span {
     display: none;
   }
 
@@ -1145,4 +1190,97 @@ button.danger {
 .session-picker button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+
+
+.leaflet-control-attribution {
+  max-width: min(100%, 720px);
+  white-space: normal;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+body.policy-page {
+  height: auto;
+}
+
+.policy-header,
+.policy-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.policy-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.policy {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+  line-height: 1.6;
+}
+
+.policy h1 {
+  font-size: 26px;
+  margin: 8px 0 4px;
+}
+
+.policy h2 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.policy h3 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+
+.policy a,
+.policy-header a,
+.policy-footer a {
+  color: var(--accent);
+}
+
+.policy ul {
+  padding-left: 22px;
+}
+
+.policy li {
+  margin: 4px 0;
+}
+
+.policy-actions {
+  margin: 12px 0;
+}
+
+.policy-actions p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+}
+
+.policy-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pin-icon {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+
+.pin-delete:hover,
+.pin-delete:focus-visible {
+  color: var(--error);
+  border-color: var(--error);
 }
