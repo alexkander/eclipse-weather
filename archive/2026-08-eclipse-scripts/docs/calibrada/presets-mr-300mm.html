@@ -1,0 +1,348 @@
+<title>Presets calibrados 300 mm · Eclipse 12-ago-2026</title>
+<style>
+  :root{
+    --ground:#F2F3F6; --surface:#FFFFFF; --surface-2:#E9EBF1;
+    --ink:#12161F; --ink-2:#3D4557; --muted:#6B7288; --line:#CDD2DE;
+    --corona:#2B4A7A; --corona-soft:#DDE4F1;
+    --amber:#9A6410; --amber-soft:#F6E6C8;
+    --magenta:#A81E48; --magenta-soft:#F8DCE4;
+    --shadow:0 1px 2px rgba(18,22,31,.06),0 8px 24px rgba(18,22,31,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+      --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+      --corona:#9DB8E8; --corona-soft:#18243A;
+      --amber:#E3A44A; --amber-soft:#2A2010;
+      --magenta:#EC6B8F; --magenta-soft:#2E1420;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+    --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+    --corona:#9DB8E8; --corona-soft:#18243A;
+    --amber:#E3A44A; --amber-soft:#2A2010;
+    --magenta:#EC6B8F; --magenta-soft:#2E1420;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  body{background:var(--ground);color:var(--ink);margin:0;
+    font:400 17px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,60px) clamp(18px,4vw,40px) 90px}
+  .sans{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:system-ui,sans-serif;font-size:11px;font-weight:650;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+  h1{font-family:system-ui,sans-serif;font-size:clamp(29px,5vw,47px);font-weight:700;
+    letter-spacing:-.025em;line-height:1.06;margin:0 0 16px;text-wrap:balance}
+  h2{font-family:system-ui,sans-serif;font-size:clamp(20px,2.6vw,26px);font-weight:680;
+    letter-spacing:-.018em;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+  h3{font-family:system-ui,sans-serif;font-size:15px;font-weight:660;margin:0 0 8px;color:var(--ink)}
+  p{margin:0 0 15px;max-width:66ch;color:var(--ink-2)}
+  .lede{font-size:19px;color:var(--ink-2);max-width:62ch}
+  strong{color:var(--ink);font-weight:700}
+  section{margin-top:clamp(40px,5.5vw,68px)}
+  .sec-head{border-top:1px solid var(--line);padding-top:20px;margin-bottom:24px}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;
+    background:var(--surface-2);padding:1px 5px;border-radius:2px;color:var(--ink)}
+  ul,ol{margin:0 0 15px;padding-left:21px;max-width:66ch;color:var(--ink-2)}
+  li{margin-bottom:7px} li::marker{color:var(--muted)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:3px;
+    overflow:hidden;margin:30px 0 0}
+  .fact{background:var(--surface);padding:15px 17px}
+  .fact dt{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:650;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .fact dd{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .fact dd small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0}
+  .note{background:var(--surface);border:1px solid var(--line);
+    border-left:3px solid var(--amber);border-radius:3px;padding:15px 18px;margin:18px 0}
+  .note.danger{border-left-color:var(--magenta)}
+  .note.key{border-left-color:var(--corona)}
+  .note p:last-child{margin-bottom:0}
+  .tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:12.5px}
+  thead th{position:sticky;top:0;background:var(--surface-2);color:var(--ink);font-weight:700;
+    text-align:left;padding:9px 11px;border-bottom:2px solid var(--line);white-space:nowrap;font-size:11.5px}
+  tbody th{text-align:left;font-weight:600;padding:8px 11px;white-space:nowrap;color:var(--ink);
+    border-bottom:1px solid var(--line);background:var(--surface)}
+  tbody td{padding:8px 11px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  tr.hot th{border-left:3px solid var(--magenta)}
+  tr.hot th,tr.hot td{background:var(--magenta-soft);color:var(--ink);font-weight:600}
+  .banner{background:var(--corona-soft);border:1px solid var(--corona);border-radius:4px;
+    padding:16px 19px;margin:26px 0 0}
+  .banner h3{color:var(--corona);margin-bottom:6px}
+  .banner p{color:var(--ink-2);margin-bottom:0;max-width:none}
+  .switch{display:inline-block;font-family:system-ui,sans-serif;font-size:13px;
+    border:1px solid var(--line);border-radius:99px;padding:5px 14px;margin:0 6px 0 0;
+    color:var(--ink-2);text-decoration:none;background:var(--surface)}
+  .switch.on{background:var(--corona);color:var(--ground);border-color:var(--corona);font-weight:650}
+  footer{margin-top:66px;border-top:1px solid var(--line);padding-top:18px;
+    font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)}
+
+  .common{background:var(--surface);border:1px solid var(--line);border-radius:3px;
+    padding:18px 20px;box-shadow:var(--shadow)}
+  .common dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:9px 26px;margin:0}
+  .common div{display:flex;justify-content:space-between;gap:12px;
+    border-bottom:1px dotted var(--line);padding-bottom:5px}
+  .common dt{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--muted)}
+  .common dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;
+    font-weight:650;color:var(--ink);text-align:right}
+  .grouplabel{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+  .grouplabel h3{margin:0;font-size:17px}
+  .grouplabel em{font-style:normal;font-family:ui-monospace,Menlo,monospace;
+    font-size:12.5px;color:var(--muted)}
+  .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;
+    margin-bottom:34px}
+  .slot{background:var(--surface);border:1px solid var(--line);border-radius:3px;
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .slot-head{display:flex;align-items:center;gap:13px;padding:13px 16px;
+    background:var(--corona-soft);border-bottom:1px solid var(--line)}
+  .slot.card .slot-head{background:var(--surface-2)}
+  .slot.filter .slot-head{background:var(--amber-soft)}
+  .slot.key{border-color:var(--corona);border-width:2px}
+  .badge{font-family:ui-monospace,Menlo,monospace;font-size:19px;font-weight:700;
+    color:var(--ink);background:var(--surface);border:1.5px solid var(--ink);
+    border-radius:3px;min-width:46px;text-align:center;padding:4px 7px;line-height:1.1}
+  .slot.key .badge{background:var(--corona);color:var(--surface);border-color:var(--corona)}
+  .slot-t{font-family:system-ui,sans-serif;font-weight:665;font-size:15px;color:var(--ink);line-height:1.25}
+  .slot-t small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+  .slot-body{padding:13px 16px 15px}
+  .slot-body dl{margin:0;display:grid;gap:6px}
+  .slot-body div{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .slot-body dt{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+  .slot-body dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:13px;
+    font-weight:650;color:var(--ink);text-align:right}
+  .slot-note{margin:11px 0 0;padding-top:10px;border-top:1px dotted var(--line);
+    font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+  .slot-note.warn{color:var(--magenta)}
+</style>
+<div class="wrap">
+<p class="eyebrow">Eclipse total · 12 agosto 2026 · a7R IIIA + FE 200-600</p>
+<h1>Los presets · 300 mm</h1>
+<p class="lede">Qué guardar en cada posición para ejecutar la totalidad girando un dial
+y sin ordenador, a <strong>300&nbsp;mm f/6.3</strong>.</p>
+
+<div style="margin:0 0 22px">
+  <a class="switch" href="presets-mr-600mm.html">600 mm · f/6.3 · FF</a>
+  <span class="switch on">300 mm · f/6.3 · APS-C</span>
+  <a class="switch" href="presets-mr-200mm.html">200 mm · f/5.6 · FF</a>
+</div>
+<div class="banner">
+  <h3>Versión calibrada — sustituye a la de <code>docs/</code></h3>
+  <p>Recalculada el 12-ago-2026 con tres correcciones: el filtro solar mide
+  <strong>~23,1 pasos</strong> (no los ~16,6 de un ND&nbsp;5, que es lo que suponían
+  los números viejos y por lo que la parcialidad salía negra), el punto de fotografía
+  es el definitivo, y la totalidad dura <strong>103&nbsp;s</strong> en vez de 95.
+  La corona se calcula por vía fotométrica absoluta, no con la fórmula de Espenak.</p>
+</div>
+
+<div class="note danger">
+  <h3><code>M1</code>–<code>M4</code> no sirven durante la totalidad</h3>
+  <p>Viven <strong>en la tarjeta</strong>, y la cámara bloquea el acceso a la tarjeta mientras
+  vacía el búfer — que durante la totalidad estará lleno casi todo el rato. Las posiciones
+  <strong><code>M</code>, <code>1</code>, <code>2</code> y <code>3</code> son memoria interna</strong>
+  y responden siempre. Por eso las cuatro etapas van ahí.</p>
+</div>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Antes de registrar nada</p>
+  <h2>El estado que se graba con cada preset</h2></div>
+  <p><strong>MR guarda el estado completo</strong>, no solo lo que cambia entre etapas.
+  Déjalo correcto <em>antes</em> de guardar la primera o lo arrastras a todas.</p>
+  <div class="common"><dl>
+      <div><dt>expprogram</dt><dd>M</dd></div>
+      <div><dt>f-number</dt><dd>f/6.3</dd></div>
+      <div><dt>zoom</dt><dd>300 mm</dd></div>
+      <div><dt>imagequality</dt><dd>RAW</dd></div>
+      <div><dt>imagesize</dt><dd>Large</dd></div>
+      <div><dt>sensorcrop</dt><dd>ON · APS-C</dd></div>
+      <div><dt>focusmode</dt><dd>Manual</dd></div>
+      <div><dt>whitebalance</dt><dd>Daylight</dd></div>
+      <div><dt>DRO / Auto HDR</dt><dd>Off</dd></div>
+      <div><dt>Picture Profile</dt><dd>Off</dd></div>
+      <div><dt>Creative Style</dt><dd>Neutral · contraste −3</dd></div>
+      <div><dt>exposuremetermode</dt><dd>Multi</dd></div>
+      <div><dt>aspectratio</dt><dd>3:2</dd></div>
+      <div><dt>Pre-AF</dt><dd>Off</dd></div>
+      <div><dt>AF con obturador</dt><dd>Off</dd></div>
+      <div><dt>Long Exposure NR</dt><dd>Off</dd></div>
+  </dl></div>
+  <div class="note">
+    <h3>Nada de <code>Auto ISO</code></h3>
+    <p>Con el filtro puesto el disco ocupa una fracción mínima de un cuadro negro y la medición
+    multizona mide el fondo. En las pruebas del 11-ago el <code>BrightnessValue</code> del EXIF
+    salió entre −1,2 y −8,8 sin relación con el brillo real. <strong>Exposición manual siempre.</strong></p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Las posiciones</p><h2>Qué va en cada una</h2></div>
+
+  <div class="grouplabel"><h3>Durante la totalidad</h3>
+    <em>memoria interna · disponibles con el búfer lleno</em></div>
+  <div class="slots">
+    <div class="slot key">
+      <div class="slot-head">
+        <span class="badge">M</span>
+        <span class="slot-t">Diamante + perlas de Baily<small>C2 y C3 · lo irrepetible</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>Continuous Hi+</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/8000</dd></div>
+          <div><dt>iso</dt><dd>1600</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note"><strong>No es un preset: es el modo manual vivo.</strong> No se guarda con <code>MR Memory</code> — basta con dejar estos valores puestos en M. Por eso está disponible pase lo que pase. El diamante <strong>satura 14 pasos</strong> y no hay forma de evitarlo a ninguna sensibilidad: se dispara para congelar la forma, no para exponerla.</p>
+      </div>
+    </div>
+    <div class="slot key">
+      <div class="slot-head">
+        <span class="badge">1</span>
+        <span class="slot-t">Cromosfera + protuberancias<small>a la ida y a la vuelta</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>Continuous Hi+</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/1000</dd></div>
+          <div><dt>iso</dt><dd>1600</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note">Expuesto a las protuberancias, que son lo estructural. La cromosfera sale ~1 paso pasada, que es lo correcto: es un arco finísimo y lo que interesa es que aparezca, no su densidad.</p>
+      </div>
+    </div>
+    <div class="slot key">
+      <div class="slot-head">
+        <span class="badge">2</span>
+        <span class="slot-t">Corona · serie HDR<small>el preset que más vas a disparar</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>BRK C 1.0 EV × 9</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/40 centro</dd></div>
+          <div><dt>iso</dt><dd>8000</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+          <div><dt>serie</dt><dd>1/640 → 0,4&nbsp;s</dd></div>
+        </dl>
+        <p class="slot-note">De la corona interna a la externa hay <strong>8,0 pasos</strong> y esta serie cubre 8 en una sola pulsación. El extremo largo (0,40 s) cae <strong>dentro del límite de arrastre</strong> (0,41 s). El ISO lo fija ese extremo, no el centro.</p>
+      </div>
+    </div>
+    <div class="slot key">
+      <div class="slot-head">
+        <span class="badge">3</span>
+        <span class="slot-t">Corona externa<small>parámetros mínimos · intento deliberado</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>BRK C 1.0 EV × 5</dd></div>
+          <div><dt>shutterspeed</dt><dd>0,4&nbsp;s centro</dd></div>
+          <div><dt>iso</dt><dd>25600</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+          <div><dt>serie</dt><dd>1/10 → 1,6&nbsp;s</dd></div>
+        </dl>
+        <p class="slot-note warn">Centrado <strong>justo en el límite de arrastre</strong>. Los dos fotogramas cortos salen limpios, el central va al límite y los dos largos arrastran hasta ~8 px. Se mantiene a propósito: puede no salir, pero sin intentarlo seguro que no.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grouplabel"><h3>Antes, después y respaldo</h3>
+    <em>en la tarjeta · pueden no abrirse con el búfer lleno</em></div>
+  <div class="slots">
+    <div class="slot card filter">
+      <div class="slot-head">
+        <span class="badge">M2</span>
+        <span class="slot-t">Creciente fino final<small>CON FILTRO</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>Continuous Hi+</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/125</dd></div>
+          <div><dt>iso</dt><dd>12800</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note warn">Único preset <strong>con filtro solar puesto</strong>. El ISO es alto porque el filtro mide ~23,1 pasos: con los ~16,6 de un ND 5 saldría negro. Si lo recuperas sin filtro, quemas el sensor.</p>
+      </div>
+    </div>
+    <div class="slot card">
+      <div class="slot-head">
+        <span class="badge">M1</span>
+        <span class="slot-t">Diamante + perlas · copia<small>respaldo de M</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>Continuous Hi+</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/8000</dd></div>
+          <div><dt>iso</dt><dd>1600</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note">Los mismos valores que <code>M</code>. Si algo altera el modo manual antes del evento, esta copia te lo devuelve — recupérala <strong>antes</strong> de empezar a disparar.</p>
+      </div>
+    </div>
+    <div class="slot card">
+      <div class="slot-head">
+        <span class="badge">M3</span>
+        <span class="slot-t">Luz cenicienta · disco lunar<small>objetivo opcional</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>BRK C 1.0 EV × 3</dd></div>
+          <div><dt>shutterspeed</dt><dd>1,6&nbsp;s centro</dd></div>
+          <div><dt>iso</dt><dd>25600</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note warn">Doblemente improbable: con el Sol a 6,7° el cielo sigue claro, y es la única etapa de la totalidad que vive en la tarjeta. Arrastra de largo. Objetivo de premio.</p>
+      </div>
+    </div>
+    <div class="slot card">
+      <div class="slot-head">
+        <span class="badge">M4</span>
+        <span class="slot-t">Serie de corona rápida<small>plan B</small></span>
+      </div>
+      <div class="slot-body">
+        <dl>
+          <div><dt>capturemode</dt><dd>BRK C 2.0 EV × 5</dd></div>
+          <div><dt>shutterspeed</dt><dd>1/40 centro</dd></div>
+          <div><dt>iso</dt><dd>8000</dd></div>
+          <div><dt>f-number</dt><dd>f/6.3</dd></div>
+        </dl>
+        <p class="slot-note">Mismo rango de 8 EV que la posición 2 pero en 5 fotogramas en vez de 9: la mitad de tiempo por serie. Si en el ensayo la de 9 resulta lenta, copia estos valores <strong>a la posición 2</strong> antes del evento.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Procedimiento</p><h2>Cómo registrarlos</h2></div>
+  <ol>
+    <li>Deja la cámara con <strong>todo el estado común</strong> de la primera tabla. Una sola vez.</li>
+    <li>Ajusta los valores propios del preset: modo de avance, velocidad, ISO y apertura.</li>
+    <li><code>MENU → 📷1 → MR Memory</code> → elige la ranura → botón central.</li>
+    <li>Repite desde el 2 para el resto.</li>
+    <li><strong>Al final, con el dial en <code>M</code></strong>, deja puestos los valores del
+    diamante. Esto <em>no</em> se guarda en ninguna ranura.</li>
+    <li>Verifica una por una: cambia algo a propósito, gira el dial y comprueba que vuelven.</li>
+  </ol>
+  <div class="note danger">
+    <h3>Verifica que MR recupere el modo de avance</h3>
+    <p>El <em>drive mode</em> vive en el dial físico del hombro izquierdo y suele tener la última
+    palabra. <strong>Si MR no puede pasar de <code>Hi+</code> a <code>BRK C</code>, este esquema no
+    distingue las etapas</strong> y hay que replantearlo. Compruébalo antes de registrar todo.</p>
+  </div>
+</section>
+
+<footer>
+  C2 20:29:43 · C3 20:31:26 hora de Madrid
+  (18:29:43 / 18:31:26 UTC) · totalidad 103 s · 41.32791N 2.14077W.<br>
+  Exposiciones de la totalidad por vía fotométrica absoluta, con 3,2 pasos de extinción
+  a 6,7° de altura. Parcialidad anclada en el barrido de calibración del 12-ago.<br>
+  Límite de arrastre a 300 mm: 0,41 s. Generado por <code>tools/generar-calibrada.py</code>.
+</footer>
+</div>

@@ -1,0 +1,536 @@
+<title>Nubosidad en las visuales — eclipse 12-ago-2026</title>
+<style>
+  /* ---- tokens: paleta completa en :root, redefinida por tema ------------- */
+  :root{
+    color-scheme: light;
+    --plano:#eceff4; --papel:#f8fafc; --hueco:#e2e7ee;
+    --tinta:#10151c; --tinta2:#48525f; --tenue:#7d8794;
+    --linea:#d6dce5; --pauta:#e8ecf2;
+    /* rampa secuencial de nubosidad: un solo tono, oscuro = peor */
+    --n1:#86b6ef; --n2:#5598e7; --n3:#2a78d6; --n4:#1c5cab; --n5:#104281;
+    --marca:#c2521f;      /* acento: el mismo del mapa, un solo sitio */
+    --marca-t:#f6e3d8;
+    --sombra:0 1px 2px rgba(16,21,28,.06), 0 8px 24px rgba(16,21,28,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --plano:#0d1116; --papel:#151a21; --hueco:#1d232c;
+      --tinta:#eef2f7; --tinta2:#aab4c1; --tenue:#7d8794;
+      --linea:#28303a; --pauta:#1d232c;
+      --n1:#b7d3f6; --n2:#86b6ef; --n3:#3987e5; --n4:#256abf; --n5:#184f95;
+      --marca:#e2793f; --marca-t:#3a2418;
+      --sombra:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --plano:#0d1116; --papel:#151a21; --hueco:#1d232c;
+    --tinta:#eef2f7; --tinta2:#aab4c1; --tenue:#7d8794;
+    --linea:#28303a; --pauta:#1d232c;
+    --n1:#b7d3f6; --n2:#86b6ef; --n3:#3987e5; --n4:#256abf; --n5:#184f95;
+    --marca:#e2793f; --marca-t:#3a2418;
+    --sombra:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--plano); color:var(--tinta);
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  .hoja{max-width:1080px; margin:0 auto; padding:48px 24px 96px;
+        display:flex; flex-direction:column; gap:44px}
+
+  /* ---- tipografía -------------------------------------------------------- */
+  h1{font-size:clamp(28px,4.4vw,44px); line-height:1.1; margin:0;
+     letter-spacing:-.025em; font-weight:800; text-wrap:balance}
+  h2{font-size:22px; line-height:1.25; margin:0; letter-spacing:-.015em;
+     font-weight:700; text-wrap:balance}
+  h3{font-size:15px; margin:0; font-weight:700; letter-spacing:-.005em}
+  p{margin:0; max-width:68ch}
+  .rotulo{font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+          text-transform:uppercase; letter-spacing:.12em; color:var(--tenue)}
+  .sub{color:var(--tinta2)}
+  strong{font-weight:700}
+  a{color:var(--marca)}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--marca);
+    outline-offset:3px; border-radius:3px}
+
+  header{display:flex; flex-direction:column; gap:14px;
+         border-bottom:2px solid var(--tinta); padding-bottom:22px}
+  .meta{display:flex; flex-wrap:wrap; gap:8px 22px;
+        font:500 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:var(--tinta2); font-variant-numeric:tabular-nums}
+
+  section{display:flex; flex-direction:column; gap:16px}
+
+  /* ---- veredicto --------------------------------------------------------- */
+  .veredicto{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+             gap:14px}
+  .tarjeta{background:var(--papel); border:1px solid var(--linea); border-radius:10px;
+           padding:18px 20px; display:flex; flex-direction:column; gap:6px;
+           box-shadow:var(--sombra)}
+  .tarjeta.elegida{border-color:var(--marca); border-width:2px; padding:17px 19px}
+  .cifra{font:800 40px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+         font-variant-numeric:tabular-nums; letter-spacing:-.03em}
+  .pie{font-size:13px; color:var(--tinta2)}
+  .pastilla{display:inline-flex; align-items:center; gap:6px; align-self:flex-start;
+            background:var(--marca-t); color:var(--marca); border-radius:99px;
+            padding:3px 10px; font:700 11px/1.5 ui-monospace,monospace;
+            text-transform:uppercase; letter-spacing:.08em}
+
+  /* ---- tablas ------------------------------------------------------------ */
+  .envoltorio{overflow-x:auto; border:1px solid var(--linea); border-radius:10px;
+              background:var(--papel)}
+  table{border-collapse:collapse; width:100%; min-width:560px;
+        font-variant-numeric:tabular-nums}
+  caption{text-align:left; padding:14px 18px 0; font-size:13.5px;
+          color:var(--tinta2); caption-side:top}
+  th,td{padding:9px 14px; text-align:right; border-bottom:1px solid var(--pauta);
+        font-size:14px; white-space:nowrap}
+  th:first-child,td:first-child{text-align:left; white-space:normal}
+  thead th{font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+           text-transform:uppercase; letter-spacing:.07em; color:var(--tenue);
+           border-bottom:1px solid var(--linea); vertical-align:bottom}
+  tbody tr:last-child td{border-bottom:0}
+  td.num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:600}
+  .grupo td{background:var(--hueco); font-weight:700; font-size:12.5px;
+            letter-spacing:.04em; text-transform:uppercase;
+            font-family:ui-monospace,monospace; color:var(--tinta2)}
+  .sindato{color:var(--tenue); font-style:italic; font-weight:400}
+  .destaca{color:var(--marca); font-weight:800}
+
+  /* punto de color de la rampa, para leer la magnitud sin leer el número */
+  .pt{display:inline-block; width:9px; height:9px; border-radius:50%;
+      margin-right:7px; vertical-align:baseline;
+      box-shadow:0 0 0 1px rgba(125,135,148,.45)}
+  .v1{background:var(--n1)} .v2{background:var(--n2)} .v3{background:var(--n3)}
+  .v4{background:var(--n4)} .v5{background:var(--n5)}
+  .v0{background:transparent; box-shadow:inset 0 0 0 1px var(--tenue)}
+
+  /* ---- figura ------------------------------------------------------------ */
+  figure{margin:0; display:flex; flex-direction:column; gap:10px}
+  figure svg{width:100%; height:auto; max-width:100%; display:block;
+             background:var(--papel); border:1px solid var(--linea);
+             border-radius:10px}
+  figcaption{font-size:13.5px; color:var(--tinta2); max-width:68ch}
+
+  /* ---- nota -------------------------------------------------------------- */
+  .nota{border-left:3px solid var(--marca); background:var(--papel);
+        padding:14px 18px; border-radius:0 8px 8px 0; display:flex;
+        flex-direction:column; gap:8px}
+  .lista{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:9px;
+         max-width:68ch}
+  .lista li::marker{color:var(--tenue)}
+  footer{border-top:1px solid var(--linea); padding-top:20px; font-size:13px;
+         color:var(--tenue); display:flex; flex-direction:column; gap:6px}
+</style>
+
+<div class="hoja">
+
+<header>
+  <div class="rotulo">Informe de observación · eclipse total de Sol</div>
+  <h1>Nubosidad a lo largo de la visual al Sol</h1>
+  <p class="sub">Comparación de dos puntos de observación y tres fuentes de datos, con
+  el pronóstico de hoy calibrado contra lo que realmente ocurrió ayer.</p>
+  <div class="meta">
+    <span>Máximo: 12-ago-2026 18:31:51&nbsp;UTC</span>
+    <span>20:31:51 CEST</span>
+    <span>Ventana analizada: 18:00–19:00&nbsp;UTC</span>
+    <span>Totalidad ≈ 1 min 34 s</span>
+  </div>
+</header>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Resultado</div>
+  <h2>El punto B (Soria) sale mejor en las cuatro cifras</h2>
+  <div class="veredicto">
+    <div class="tarjeta">
+      <div class="rotulo">Visual A · Teruel</div>
+      <div class="cifra">30,3<span style="font-size:22px">&thinsp;%</span></div>
+      <div class="pie">nube <strong>media</strong> en la visual, hoy.
+        Ayer fueron 51,7&nbsp;% y el Sol quedó tapado.</div>
+    </div>
+    <div class="tarjeta elegida">
+      <span class="pastilla">Recomendado</span>
+      <div class="rotulo">Visual B · Soria</div>
+      <div class="cifra">10,3<span style="font-size:22px">&thinsp;%</span></div>
+      <div class="pie">nube <strong>media</strong> en la visual, hoy.
+        Ayer fue 0,8&nbsp;% mientras A estaba tapado.</div>
+    </div>
+    <div class="tarjeta">
+      <div class="rotulo">Altura del Sol</div>
+      <div class="cifra">6,4<span style="font-size:22px">°</span></div>
+      <div class="pie">en el punto B, frente a 5,5° en el A. Casi un grado más
+        alto significa menos extinción atmosférica.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Por qué la capa media es la que decide</div>
+  <h2>La visual gana altura con la distancia</h2>
+
+  <figure>
+    <svg viewBox="0 0 760 320" role="img"
+         aria-label="La línea de visión al Sol, con 5,5 grados de elevación, sale del observador a ras de suelo, atraviesa la capa de nubes bajas en los primeros 31 kilómetros, cruza la capa de nubes medias entre los 31 y los 83 kilómetros, y por encima de los 83 kilómetros ya está en la capa de nubes altas. El tramo que estuvo bloqueado ayer está entre los 30 y los 75 kilómetros, dentro de la capa media.">
+      <defs>
+        <marker id="pta" viewBox="0 0 10 10" refX="9" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+
+      <!-- bandas de altitud -->
+      <rect x="70" y="197.5" width="650" height="52.5" fill="currentColor" opacity=".05"/>
+      <rect x="70" y="110" width="650" height="87.5" fill="currentColor" opacity=".10"/>
+      <rect x="70" y="45" width="650" height="65" fill="currentColor" opacity=".05"/>
+
+      <!-- pautas de banda -->
+      <line x1="70" y1="250" x2="720" y2="250" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="70" y1="197.5" x2="720" y2="197.5" stroke="currentColor"
+            stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>
+      <line x1="70" y1="110" x2="720" y2="110" stroke="currentColor"
+            stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>
+
+      <!-- Rótulos de banda: altas arriba a la izquierda, medias y bajas a la
+           derecha. La visual cruza el dibujo en diagonal, y esos son los tres
+           huecos que deja libres. -->
+      <text x="80" y="72" font-size="12" font-weight="600" fill="currentColor" opacity=".75">nubes altas · &gt;8 km</text>
+      <text x="712" y="150" font-size="12" font-weight="600" text-anchor="end" fill="currentColor" opacity=".75">nubes medias · 3–8 km</text>
+      <text x="712" y="236" font-size="12" font-weight="600" text-anchor="end" fill="currentColor" opacity=".75">nubes bajas · 0–3 km</text>
+
+      <!-- eje de altitud -->
+      <text x="62" y="254" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">0</text>
+      <text x="62" y="201" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">3 km</text>
+      <text x="62" y="114" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">8 km</text>
+
+      <!-- La visual. Vértices calculados con h = √(R²+d²+2Rd·sen ε) − R:
+           cruza los 3 km a los 30,3 km y los 8 km a los 78 km. -->
+      <polyline points="70,250 267,197.5 577,110 720,67.5" fill="none"
+                stroke="currentColor" stroke-width="2.5"/>
+      <!-- tramo que estuvo bloqueado ayer: va ENCIMA de la visual, 30–75 km -->
+      <polyline points="265,198.1 557.5,115.6" fill="none" stroke="#c2521f"
+                stroke-width="6" stroke-linecap="round" opacity=".9"/>
+      <text x="411" y="186" font-size="12.5" font-weight="700" text-anchor="middle"
+            fill="#c2521f">tramo que tapó el Sol ayer</text>
+
+      <!-- observador -->
+      <circle cx="70" cy="250" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <text x="70" y="272" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">observador</text>
+      <text x="152" y="245" font-size="12" font-weight="600" fill="currentColor">5,5°</text>
+
+      <!-- Sol -->
+      <circle cx="726" cy="63" r="9" fill="#c2521f"/>
+      <text x="726" y="40" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">Sol</text>
+
+      <!-- eje de distancia -->
+      <line x1="70" y1="300" x2="726" y2="300" stroke="currentColor"
+            stroke-width="1" opacity=".35" marker-end="url(#pta)"/>
+      <line x1="70" y1="295" x2="70" y2="305" stroke="currentColor" stroke-width="1" opacity=".5"/>
+      <line x1="265" y1="295" x2="265" y2="305" stroke="currentColor" stroke-width="1" opacity=".5"/>
+      <line x1="557" y1="295" x2="557" y2="305" stroke="currentColor" stroke-width="1" opacity=".5"/>
+      <line x1="720" y1="295" x2="720" y2="305" stroke="currentColor" stroke-width="1" opacity=".5"/>
+      <text x="70" y="318" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">0</text>
+      <text x="265" y="318" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">30 km</text>
+      <text x="557" y="318" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">75 km</text>
+      <text x="720" y="318" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">100 km</text>
+    </svg>
+    <figcaption>Con el Sol a 5,5° de altura, la visual sale del suelo pero
+      <strong>abandona la capa de nubes bajas a los 30 km</strong> y cruza la
+      capa media entre los 30 y los 78 km. Por eso la nubosidad sobre el punto de
+      observación no predice nada: lo que tapa el Sol es la nube media a decenas de
+      kilómetros. Ayer las nubes bajas eran 0&nbsp;% en el punto A y aun así no se vio
+      el Sol.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 1</div>
+  <h2>Hoy — 12-ago, 18:00–19:00 UTC</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>Nubosidad media a lo largo de la visual, en el sentido del azimut.
+        Cada tramo se evalúa con la capa que la visual atraviesa a esa altura.</caption>
+      <thead>
+        <tr><th>Punto y fuente</th><th>Nubosidad</th><th>Fiabilidad</th><th>Detalle</th></tr>
+      </thead>
+      <tbody>
+        <tr class="grupo"><td colspan="4">Visual A · Teruel — az 284,5° · Sol 5,54°</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ICON, por capas)</span></td>
+            <td class="num"><span class="pt v2"></span>13,1 %</td>
+            <td class="num">84,6 %</td>
+            <td class="sub">39 miembros, ±15 pp</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ensemble, nubosidad total)</span></td>
+            <td class="num"><span class="pt v3"></span>23,9 %</td>
+            <td class="num">84,6 %</td>
+            <td class="sub">rango 3–51 %</td></tr>
+        <tr><td>meteoblue <span class="sub">(pictograma, 21:00 CEST)</span></td>
+            <td class="num"><span class="pt v3"></span>27,1 %</td>
+            <td class="num">90 %</td>
+            <td class="sub">predictability «very high»</td></tr>
+        <tr class="grupo"><td colspan="4">Visual B · Soria — az 283,8° · Sol 6,37°</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ICON, por capas)</span></td>
+            <td class="num destaca"><span class="pt v1"></span>3,9 %</td>
+            <td class="num">94,9 %</td>
+            <td class="sub">39 miembros, ±15 pp</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ensemble, nubosidad total)</span></td>
+            <td class="num"><span class="pt v2"></span>14,0 %</td>
+            <td class="num">94,9 %</td>
+            <td class="sub">rango 0–34 %</td></tr>
+        <tr><td>meteoblue <span class="sub">(pictograma, 21:00 CEST)</span></td>
+            <td class="num"><span class="pt v2"></span>11,4 %</td>
+            <td class="num">90 %</td>
+            <td class="sub">predictability «very high»</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 2</div>
+  <h2>Hoy — desglose por capas</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>La columna que decide es la media: es la capa que la visual atraviesa
+        entre los 30 y los 75 km.</caption>
+      <thead>
+        <tr><th>Punto</th><th>Bajas <span class="sub">0–3 km</span></th>
+            <th>Medias <span class="sub">3–8 km</span></th>
+            <th>Altas <span class="sub">&gt;8 km</span></th><th>Tramo medio</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Visual A · Teruel</td>
+            <td class="num"><span class="pt v0"></span>0,3 %</td>
+            <td class="num"><span class="pt v3"></span>30,3 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="sub">35–75 km</td></tr>
+        <tr><td>Visual B · Soria</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num destaca"><span class="pt v2"></span>10,3 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="sub">30–65 km</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 3</div>
+  <h2>Ayer — 11-ago, 18:00–19:00 UTC</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>Misma ventana horaria, un día antes. Observación sobre el terreno:
+        se estuvo en el punto A y el Sol estuvo tapado.</caption>
+      <thead>
+        <tr><th>Punto y fuente</th><th>Nubosidad</th><th>Fiabilidad</th><th>Detalle</th></tr>
+      </thead>
+      <tbody>
+        <tr class="grupo"><td colspan="4">Visual A · Teruel — Sol tapado (observado)</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ICON, por capas)</span></td>
+            <td class="num"><span class="pt v3"></span>24,6 %</td>
+            <td class="num">89,7 %</td>
+            <td class="sub">39 miembros, ±15 pp</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ensemble, nubosidad total)</span></td>
+            <td class="num"><span class="pt v4"></span>40,5 %</td>
+            <td class="num">89,7 %</td>
+            <td class="sub">rango 17–63 %</td></tr>
+        <tr><td>ERA5 <span class="sub">(reanálisis)</span></td>
+            <td class="num"><span class="pt v3"></span>17,2 %</td>
+            <td class="sindato">no aplica</td>
+            <td class="sub">no es pronóstico</td></tr>
+        <tr><td>meteoblue</td>
+            <td class="sindato" colspan="3">no disponible — su web pública no sirve días pasados</td></tr>
+        <tr class="grupo"><td colspan="4">Visual B · Soria — sin observación</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ICON, por capas)</span></td>
+            <td class="num destaca"><span class="pt v0"></span>0,3 %</td>
+            <td class="num">94,9 %</td>
+            <td class="sub">39 miembros, ±15 pp</td></tr>
+        <tr><td>Open-Meteo <span class="sub">(ensemble, nubosidad total)</span></td>
+            <td class="num"><span class="pt v2"></span>15,4 %</td>
+            <td class="num">94,9 %</td>
+            <td class="sub">rango 1–35 %</td></tr>
+        <tr><td>ERA5 <span class="sub">(reanálisis)</span></td>
+            <td class="num destaca"><span class="pt v0"></span>0,0 %</td>
+            <td class="sindato">no aplica</td>
+            <td class="sub">no es pronóstico</td></tr>
+        <tr><td>meteoblue</td>
+            <td class="sindato" colspan="3">no disponible</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 4</div>
+  <h2>Ayer — desglose por capas</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>Dos fuentes independientes coinciden: nubes bajas a cero en ambos
+        puntos, y todo el estorbo del punto A concentrado en la capa media.</caption>
+      <thead>
+        <tr><th>Punto y fuente</th><th>Bajas</th><th>Medias</th><th>Altas</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Visual A — Open-Meteo</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num destaca"><span class="pt v4"></span>51,7 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td></tr>
+        <tr><td>Visual A — ERA5</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num destaca"><span class="pt v3"></span>36,1 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td></tr>
+        <tr><td>Visual B — Open-Meteo</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num"><span class="pt v0"></span>0,8 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td></tr>
+        <tr><td>Visual B — ERA5</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td>
+            <td class="num"><span class="pt v0"></span>0,0 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 5</div>
+  <h2>Ayer contra hoy</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>Todo con Open-Meteo, para que la comparación sea entre iguales.</caption>
+      <thead>
+        <tr><th>Métrica</th><th>A · ayer</th><th>A · hoy</th><th>B · ayer</th><th>B · hoy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Nubosidad en la visual</td>
+            <td class="num">24,6 %</td><td class="num">13,1 %</td>
+            <td class="num">0,3 %</td><td class="num">3,9 %</td></tr>
+        <tr><td><strong>Nubes medias</strong> <span class="sub">— la que decide</span></td>
+            <td class="num destaca">51,7 %</td><td class="num destaca">30,3 %</td>
+            <td class="num">0,8 %</td><td class="num">10,3 %</td></tr>
+        <tr><td>Nubes bajas</td>
+            <td class="num">0,0 %</td><td class="num">0,3 %</td>
+            <td class="num">0,0 %</td><td class="num">0,0 %</td></tr>
+        <tr><td>Nubes altas</td>
+            <td class="num">0,0 %</td><td class="num">0,0 %</td>
+            <td class="num">0,0 %</td><td class="num">0,0 %</td></tr>
+        <tr><td>Fiabilidad</td>
+            <td class="num">89,7 %</td><td class="num">84,6 %</td>
+            <td class="num">94,9 %</td><td class="num">94,9 %</td></tr>
+        <tr><td>Altura del Sol</td>
+            <td class="num">5,77°</td><td class="num">5,54°</td>
+            <td class="num">6,60°</td><td class="num">6,37°</td></tr>
+        <tr><td>Resultado real</td>
+            <td class="destaca">Sol tapado</td><td class="sindato">—</td>
+            <td class="sindato">sin dato</td><td class="sindato">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="nota">
+    <h3>El umbral que mide tu observación de ayer</h3>
+    <p>Ayer, en el punto A, la nube media en la visual era del <strong>51,7 %</strong>
+    según Open-Meteo y del <strong>36,1 %</strong> según ERA5, y el Sol no se vio.
+    Eso fija un umbral empírico: <strong>entre un 36 % y un 52 % de nube media basta
+    para tapar el Sol por completo</strong> a esta altura. Hoy el punto A está en
+    30,3 % —menos, pero del mismo orden— y el B en 10,3 %, un tercio.</p>
+  </div>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Tabla 6</div>
+  <h2>Detalle de meteoblue, punto a punto</h2>
+  <div class="envoltorio">
+    <table>
+      <caption>Muestreo de hoy a lo largo de cada visual, a las 21:00 CEST. meteoblue
+        no publica nubosidad numérica en su web: solo el texto del pictograma.</caption>
+      <thead>
+        <tr><th>Distancia</th><th>Visual A — pictograma</th><th>%</th>
+            <th>Visual B — pictograma</th><th>%</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0 km</td><td class="sub">Clear with few low clouds</td><td class="num">20</td>
+            <td class="sub">Clear with few low clouds</td><td class="num">20</td></tr>
+        <tr><td>10 km</td><td class="sub destaca">Mixed with some thunderstorm clouds possible</td><td class="num destaca">50</td>
+            <td class="sub">Clear with few low clouds</td><td class="num">20</td></tr>
+        <tr><td>20 km</td><td class="sub destaca">Mixed with some thunderstorm clouds possible</td><td class="num destaca">50</td>
+            <td class="sub">Clear, cloudless sky</td><td class="num">0</td></tr>
+        <tr><td>30 km</td><td class="sub destaca">Mixed with some thunderstorm clouds possible</td><td class="num destaca">50</td>
+            <td class="sub">Clear, cloudless sky</td><td class="num">0</td></tr>
+        <tr><td>50 km</td><td class="sub">Clear with few low clouds</td><td class="num">20</td>
+            <td class="sub">Clear, cloudless sky</td><td class="num">0</td></tr>
+        <tr><td>70 km</td><td class="sub">Clear, cloudless sky</td><td class="num">0</td>
+            <td class="sub">Clear with few low clouds</td><td class="num">20</td></tr>
+        <tr><td>100 km</td><td class="sub">Clear, cloudless sky</td><td class="num">0</td>
+            <td class="sub">Clear with few low clouds</td><td class="num">20</td></tr>
+        <tr><td><strong>Media</strong></td><td class="sub"></td><td class="num">27,1</td>
+            <td class="sub"></td><td class="num destaca">11,4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub">meteoblue detecta por su cuenta el mismo problema que Open-Meteo:
+  <em>«thunderstorm clouds possible»</em> en los primeros 30 km de la visual A, y cielo
+  despejado en casi toda la B. Dos fuentes independientes, misma conclusión.</p>
+</section>
+
+<!-- ================================================================= -->
+<section>
+  <div class="rotulo">Método</div>
+  <h2>Cómo se calculó, y qué no hay que fiarse</h2>
+  <ol class="lista">
+    <li><strong>Muestreo de la visual.</strong> Cada 5 km hasta 100 km, solo en el
+    sentido del azimut; lo que queda a la espalda se ignora. La altura de la visual a
+    cada distancia se calcula con curvatura terrestre,
+    <span style="font-family:ui-monospace,monospace">h = √(R² + d² + 2Rd·sen ε) − R</span>,
+    y a cada muestra se le asigna la capa que atraviesa a esa altura.</li>
+
+    <li><strong>El porcentaje de meteoblue es una conversión propia.</strong> Su web no
+    publica nubosidad numérica ni por capas: solo el texto del pictograma, traducido
+    aquí a porcentaje con una tabla hecha a mano. No es un dato de meteoblue.</li>
+
+    <li><strong>meteoblue va a las 21:00 CEST, no a las 20:30.</strong> Su rejilla
+    pública es de 3 h y ese es el corte más cercano al eclipse. El conmutador «1h» de
+    su web carga por JavaScript desde un endpoint firmado que no es accesible.</li>
+
+    <li><strong>La fiabilidad de meteoblue es cualitativa.</strong> Es su indicador
+    <em>predictability</em>, que hoy marca «very high» en los 14 puntos consultados. El
+    90 % es una conversión propia de esa etiqueta.</li>
+
+    <li><strong>La fiabilidad de Open-Meteo sí es un cálculo.</strong> Porcentaje de los
+    39 miembros del ensemble ICON cuyo promedio en la visual cae dentro de ±15 puntos
+    porcentuales de la media. Pero está calculada sobre nubosidad <em>total</em>: el
+    ensemble devuelve valores vacíos en las capas, que solo tiene el determinista. El
+    umbral de ±15 pp es una elección propia.</li>
+
+    <li><strong>Un promedio a lo largo del rayo suaviza, y engaña.</strong> Ayer la media
+    en el punto A era 24,6 % y no se vio nada. Un 13 % hoy no significa «se ve el 87 %
+    del Sol»: significa que hay algún tramo con nube sustancial. Basta un tramo opaco.
+    Las medias sirven para comparar los dos sitios entre sí, no para predecir si se
+    verá.</li>
+
+    <li><strong>Los datos de ayer no son observaciones.</strong> Los de Open-Meteo son
+    análisis del modelo; ERA5 es reanálisis, que es lo más cercano a la realidad de lo
+    que hay disponible, pero sigue siendo un modelo asimilado. La única observación
+    directa es la de tus ojos.</li>
+  </ol>
+</section>
+
+<footer>
+  <div>Puntos de observación:
+    <span style="font-family:ui-monospace,monospace">A 40.840632N 1.190836W · az 284,5°</span> ·
+    <span style="font-family:ui-monospace,monospace">B 41.332826N 2.158336W · az 283,8°</span></div>
+  <div>Fuentes: Open-Meteo (modelos ICON del DWD y ensemble ICON, 39 miembros) ·
+    ERA5 vía Open-Meteo Archive · meteoblue (web pública). Todas las horas en UTC.</div>
+</footer>
+
+</div>

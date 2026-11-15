@@ -1,0 +1,226 @@
+<title>Plan calibrado 300 mm · Totalidad 12-ago-2026</title>
+<style>
+  :root{
+    --ground:#F2F3F6; --surface:#FFFFFF; --surface-2:#E9EBF1;
+    --ink:#12161F; --ink-2:#3D4557; --muted:#6B7288; --line:#CDD2DE;
+    --corona:#2B4A7A; --corona-soft:#DDE4F1;
+    --amber:#9A6410; --amber-soft:#F6E6C8;
+    --magenta:#A81E48; --magenta-soft:#F8DCE4;
+    --shadow:0 1px 2px rgba(18,22,31,.06),0 8px 24px rgba(18,22,31,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+      --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+      --corona:#9DB8E8; --corona-soft:#18243A;
+      --amber:#E3A44A; --amber-soft:#2A2010;
+      --magenta:#EC6B8F; --magenta-soft:#2E1420;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+    --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+    --corona:#9DB8E8; --corona-soft:#18243A;
+    --amber:#E3A44A; --amber-soft:#2A2010;
+    --magenta:#EC6B8F; --magenta-soft:#2E1420;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  body{background:var(--ground);color:var(--ink);margin:0;
+    font:400 17px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,60px) clamp(18px,4vw,40px) 90px}
+  .sans{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:system-ui,sans-serif;font-size:11px;font-weight:650;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+  h1{font-family:system-ui,sans-serif;font-size:clamp(29px,5vw,47px);font-weight:700;
+    letter-spacing:-.025em;line-height:1.06;margin:0 0 16px;text-wrap:balance}
+  h2{font-family:system-ui,sans-serif;font-size:clamp(20px,2.6vw,26px);font-weight:680;
+    letter-spacing:-.018em;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+  h3{font-family:system-ui,sans-serif;font-size:15px;font-weight:660;margin:0 0 8px;color:var(--ink)}
+  p{margin:0 0 15px;max-width:66ch;color:var(--ink-2)}
+  .lede{font-size:19px;color:var(--ink-2);max-width:62ch}
+  strong{color:var(--ink);font-weight:700}
+  section{margin-top:clamp(40px,5.5vw,68px)}
+  .sec-head{border-top:1px solid var(--line);padding-top:20px;margin-bottom:24px}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;
+    background:var(--surface-2);padding:1px 5px;border-radius:2px;color:var(--ink)}
+  ul,ol{margin:0 0 15px;padding-left:21px;max-width:66ch;color:var(--ink-2)}
+  li{margin-bottom:7px} li::marker{color:var(--muted)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:3px;
+    overflow:hidden;margin:30px 0 0}
+  .fact{background:var(--surface);padding:15px 17px}
+  .fact dt{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:650;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .fact dd{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .fact dd small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0}
+  .note{background:var(--surface);border:1px solid var(--line);
+    border-left:3px solid var(--amber);border-radius:3px;padding:15px 18px;margin:18px 0}
+  .note.danger{border-left-color:var(--magenta)}
+  .note.key{border-left-color:var(--corona)}
+  .note p:last-child{margin-bottom:0}
+  .tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:12.5px}
+  thead th{position:sticky;top:0;background:var(--surface-2);color:var(--ink);font-weight:700;
+    text-align:left;padding:9px 11px;border-bottom:2px solid var(--line);white-space:nowrap;font-size:11.5px}
+  tbody th{text-align:left;font-weight:600;padding:8px 11px;white-space:nowrap;color:var(--ink);
+    border-bottom:1px solid var(--line);background:var(--surface)}
+  tbody td{padding:8px 11px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  tr.hot th{border-left:3px solid var(--magenta)}
+  tr.hot th,tr.hot td{background:var(--magenta-soft);color:var(--ink);font-weight:600}
+  .banner{background:var(--corona-soft);border:1px solid var(--corona);border-radius:4px;
+    padding:16px 19px;margin:26px 0 0}
+  .banner h3{color:var(--corona);margin-bottom:6px}
+  .banner p{color:var(--ink-2);margin-bottom:0;max-width:none}
+  .switch{display:inline-block;font-family:system-ui,sans-serif;font-size:13px;
+    border:1px solid var(--line);border-radius:99px;padding:5px 14px;margin:0 6px 0 0;
+    color:var(--ink-2);text-decoration:none;background:var(--surface)}
+  .switch.on{background:var(--corona);color:var(--ground);border-color:var(--corona);font-weight:650}
+  footer{margin-top:66px;border-top:1px solid var(--line);padding-top:18px;
+    font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)}
+</style>
+<div class="wrap">
+<p class="eyebrow">Eclipse total · 12 agosto 2026 · 41.32791N 2.14077W</p>
+<h1>Los 103 segundos · 300 mm</h1>
+<p class="lede">Plan de etapas y exposiciones para la totalidad, con la Sony a7R&nbsp;IIIA
+y el FE&nbsp;200-600&nbsp;mm a <strong>300&nbsp;mm f/6.3</strong>.
+Horas en <strong>Madrid</strong> (CEST); UTC entre paréntesis.</p>
+
+<div style="margin:0 0 22px">
+  <a class="switch" href="plan-totalidad-600mm.html">600 mm · f/6.3 · FF</a>
+  <span class="switch on">300 mm · f/6.3 · APS-C</span>
+  <a class="switch" href="plan-totalidad-200mm.html">200 mm · f/5.6 · FF</a>
+</div>
+<div class="banner">
+  <h3>Versión calibrada — sustituye a la de <code>docs/</code></h3>
+  <p>Recalculada el 12-ago-2026 con tres correcciones: el filtro solar mide
+  <strong>~23,1 pasos</strong> (no los ~16,6 de un ND&nbsp;5, que es lo que suponían
+  los números viejos y por lo que la parcialidad salía negra), el punto de fotografía
+  es el definitivo, y la totalidad dura <strong>103&nbsp;s</strong> en vez de 95.
+  La corona se calcula por vía fotométrica absoluta, no con la fórmula de Espenak.</p>
+</div>
+
+<dl class="facts">
+  <div class="fact"><dt>Totalidad</dt><dd>103 s</dd></div>
+  <div class="fact"><dt>C2</dt><dd>20:29:43<small> Madrid</small></dd></div>
+  <div class="fact"><dt>C3</dt><dd>20:31:26<small> Madrid</small></dd></div>
+  <div class="fact"><dt>Altura del Sol</dt><dd>6,7°</dd></div>
+  <div class="fact"><dt>Extinción</dt><dd>3,2<small> pasos</small></dd></div>
+  <div class="fact"><dt>Disco solar</dt><dd>620<small> px</small></dd></div>
+</dl>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Lo que cambia</p><h2>Por qué estos números y no los de antes</h2></div>
+  <div class="note danger">
+    <h3>El filtro son ~23,1 pasos, no ~16,6</h3>
+    <p>Medido por fotometría sobre los RAW del 11-ago. Un ND&nbsp;5 nominal habría pedido
+    <code>ISO 100 · 1/500</code> para la parcialidad; con este filtro esa toma dejó el disco al
+    <strong>0,23&nbsp;% de saturación</strong>, es decir negra. Toda la columna de la parcialidad
+    sube unos 6 pasos. <strong>La totalidad no se ve afectada</strong>: ahí el filtro está fuera.</p>
+  </div>
+  <div class="note">
+    <h3>El límite de arrastre es lo que acota la corona</h3>
+    <p>A 300&nbsp;mm el disco mide 620&nbsp;px, o sea 1164&nbsp;px por grado.
+    El Sol se mueve 15&Prime;/s, así que 2&nbsp;px de arrastre son
+    <strong>0,41&nbsp;s</strong>. Ese número, y no el ISO, es lo que decide hasta dónde
+    llega el bracket sin seguimiento.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Antes de C2</p><h2>Parcialidad, con filtro</h2></div>
+  <p>Obturación fija en <strong>1/125</strong> y el ISO subiendo según baja el Sol. Es más fácil
+  de ejecutar que ir cambiando la velocidad, y 1/125 deja margen de sobra contra el arrastre.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>momento</th><th>hora Madrid</th><th>altura</th><th>ISO</th><th>obturación</th></tr></thead>
+    <tbody>
+      <tr><th>−60 min</th><td>19:29</td><td>17,9°</td><td>ISO 3200</td><td>1/125</td></tr>
+      <tr><th>−40 min</th><td>19:49</td><td>14,2°</td><td>ISO 4000</td><td>1/125</td></tr>
+      <tr><th>−30 min</th><td>19:59</td><td>12,3°</td><td>ISO 5000</td><td>1/125</td></tr>
+      <tr><th>−20 min</th><td>20:09</td><td>10,5°</td><td>ISO 6400</td><td>1/125</td></tr>
+      <tr><th>−10 min</th><td>20:19</td><td>8,7°</td><td>ISO 8000</td><td>1/125</td></tr>
+      <tr><th>−5 min</th><td>20:24</td><td>7,8°</td><td>ISO 10000</td><td>1/125</td></tr>
+      <tr><th>−60 s</th><td>20:28</td><td>7,1°</td><td>ISO 12800</td><td>1/125</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">
+    <h3>Bracketing ±2 pasos, siempre</h3>
+    <p>Lo que queda de incertidumbre ya no es el filtro: es el cielo. El coeficiente de extinción
+    puede ir de 0,20 con aire limpio a 0,40 con calima, y a esta altura del Sol eso son
+    <strong>±1,2 pasos</strong>. Estos valores son el centro, no el final.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Los 103 segundos</p><h2>Totalidad, sin filtro</h2></div>
+  <p>Calculado por vía fotométrica absoluta a partir del brillo de cada estructura relativo al
+  disco solar, con 3,2 pasos de extinción a 6,7° de altura.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>estructura</th><th>pasos bajo la fotosfera</th><th>ISO</th><th>obturación</th><th></th></tr></thead>
+    <tbody>
+      <tr><th>Perlas de Baily · anillo de diamante</th><td>0,0</td><td>ISO 1600</td><td>1/8000</td><td>se satura 14 pasos — inevitable</td></tr>
+      <tr><th>Cromosfera</th><td>15,9</td><td>ISO 1600</td><td>1/2000</td><td></td></tr>
+      <tr><th>Protuberancias</th><td>16,9</td><td>ISO 1600</td><td>1/1000</td><td></td></tr>
+      <tr class='hot'><th>Corona interna · ~1,1 R</th><td>19,9</td><td>ISO 8000</td><td>1/640</td><td>primer fotograma del bracket</td></tr>
+      <tr class='hot'><th>Corona media · ~2 R</th><td>24,0</td><td>ISO 8000</td><td>1/40</td><td>centro del bracket</td></tr>
+      <tr class='hot'><th>Corona externa · ~4 R</th><td>27,9</td><td>ISO 8000</td><td>0,4&nbsp;s</td><td>último fotograma del bracket</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note key">
+    <h3>Un solo bracket cubre toda la corona</h3>
+    <p>De la corona interna a la externa hay <strong>8,0 pasos</strong>, y un
+    <code>BRK C 1.0 EV × 9</code> cubre exactamente 8. Con <strong>ISO 8000</strong> y centro en
+    <strong>1/40</strong>, la serie va de 1/640 a 0,4&nbsp;s
+    y <strong>el extremo largo cae dentro del límite de arrastre</strong>
+    (0,40&nbsp;s contra 0,41&nbsp;s).</p>
+    <p>El ISO lo fija ese extremo largo, no el centro: es el único fotograma que puede arrastrar,
+    y cada paso de ISO de más es ruido en los nueve.</p>
+  </div>
+  <div class="note">
+    <h3>La corona externa se mantiene, a parámetros mínimos</h3>
+    <p>La posición <code>3</code> sigue en el plan. Es un intento deliberado: centro
+    <strong>0,4&nbsp;s</strong> a <strong>ISO 25600</strong>, justo en el límite de arrastre,
+    en serie de 5 a 1&nbsp;EV. Los dos fotogramas cortos salen limpios, el central va al límite y los dos
+    largos arrastran hasta ~8&nbsp;px. Puede no salir; por eso está al final
+    de la lista de sacrificio y no antes.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><p class="eyebrow">Encuadre</p>
+  <h2>Qué cabe a 300 mm en APS-C</h2></div>
+  <p>El encuadre es de <strong>4,44° × 2,96°</strong>, o sea
+  <strong>5,6 radios solares en vertical</strong> y 8,3 en horizontal,
+  con el disco solar a 620&nbsp;px y 18&nbsp;MP por fotograma.</p>
+  <p>Entra la corona entera con margen enorme, pero el disco solar mide solo 620 px, así que de protuberancias y cromosfera no vas a sacar detalle. Es la focal para la extensión, no para el detalle.</p>
+  <div class="note">
+        <h3>Esta variante va con el recorte APS-C <strong>ACTIVADO</strong></h3>
+        <p><strong>El motivo es el búfer, no el encuadre.</strong> En APS-C el RAW baja de 42 a
+        18&nbsp;MP, así que caben más del doble de fotogramas antes de que la cámara se
+        bloquee y la tarjeta se vacía en menos de la mitad de tiempo. Después de una ráfaga en
+        <code>Hi+</code> eso es la diferencia entre poder seguir disparando o no.</p>
+        <p>Y no se paga en encuadre: a 300&nbsp;mm recortado caben
+        <strong>5,6 radios solares</strong> en vertical, <em>más</em> que los
+        8,6 de esta misma focal en fotograma completo… y más que los 4,3 de
+        600&nbsp;mm sin recortar. Lo que se paga es resolución sobre el disco.</p>
+        <p><strong>La exposición no cambia con el recorte.</strong> La iluminancia en el plano focal
+        depende del número f y de nada más; el recorte lee una región menor del mismo sensor con el
+        mismo paso de píxel. El límite de arrastre tampoco cambia, por lo mismo.</p>
+      </div>
+</section>
+
+<footer>
+  C2 20:29:43 Madrid (18:29:43 UTC) ·
+  C3 20:31:26 Madrid (18:31:26 UTC) ·
+  duración 103 s · contactos de Xavier Jubier para 41.32791N 2.14077W.<br>
+  Generado por <code>tools/generar-calibrada.py</code>. Filtro medido en ~23,1 pasos;
+  extinción con k=0,30 mag/masa de aire. Vuelve a generarlo si la calibración cambia.
+</footer>
+</div>

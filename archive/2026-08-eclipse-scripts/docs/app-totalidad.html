@@ -1,0 +1,523 @@
+<title>Cronómetro · Totalidad 12-ago-2026</title>
+<style>
+  /* Tema oscuro deliberado y único: esto se usa de noche y una pantalla
+     clara arruina la adaptación visual justo cuando más falta hace. */
+  :root{
+    --ground:#05070B; --surface:#0E131C; --surface-2:#161D2A;
+    --ink:#F0F3F8; --ink-2:#B6BFD0; --muted:#7C8598; --line:#222B3A;
+    --corona:#8FB3F0; --amber:#E9A94F; --magenta:#F2678F; --look:#63D2A4;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--ground);color:var(--ink);margin:0;
+    font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums}
+  .wrap{max-width:660px;margin:0 auto;padding:22px 18px 40px;min-height:100%;
+    display:flex;flex-direction:column}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  button:focus-visible{outline:2px solid var(--corona);outline-offset:3px}
+
+  /* ── pantalla inicial ── */
+  #start h1{font-size:clamp(26px,6.4vw,38px);font-weight:730;letter-spacing:-.03em;
+    line-height:1.06;margin:0 0 10px;text-wrap:balance}
+  #start .eyebrow{font-size:11px;font-weight:660;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 12px}
+  #start p{color:var(--ink-2);margin:0 0 16px;max-width:52ch}
+
+  /* reloj de Madrid y cuenta atrás */
+  .clock{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;margin:0 0 16px}
+  .clock .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .clock .lbl{font-size:11px;font-weight:660;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted)}
+  .clock .now{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;
+    color:var(--ink)}
+  .cd{font-family:ui-monospace,Menlo,monospace;font-size:clamp(38px,12vw,58px);
+    font-weight:750;letter-spacing:-.04em;line-height:1.05;margin:10px 0 2px;
+    color:var(--corona)}
+  .cd.soon{color:var(--amber)}
+  .cd.now{color:var(--magenta)}
+  .cdsub{font-size:13.5px;color:var(--ink-2);font-family:ui-monospace,Menlo,monospace;
+    line-height:1.5}
+  .cdsub b{color:var(--corona)}
+  .aviso{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .aviso b{color:var(--ink-2)}
+
+  .optbox{display:flex;gap:11px;align-items:flex-start;background:var(--surface);
+    border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 12px;
+    cursor:pointer}
+  .optbox input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--corona);flex:0 0 auto}
+  .optbox span{font-size:15px;color:var(--ink-2)}
+  .optbox b{display:block;color:var(--ink);font-weight:660;margin-bottom:2px}
+
+  .focal{display:flex;gap:9px;margin:0 0 16px}
+  .focal button{flex:1;background:var(--surface);border:1px solid var(--line);
+    border-radius:9px;padding:13px;font-size:15px;font-weight:650;color:var(--ink-2)}
+  .focal button.on{background:var(--corona);color:var(--ground);border-color:var(--corona)}
+
+  #armed{width:100%;background:var(--corona);border:2px solid var(--corona);
+    color:var(--ground);border-radius:10px;padding:20px;font-size:19px;font-weight:700;
+    text-align:center;margin:0 0 10px}
+  #armed small{display:block;font-size:13px;font-weight:500;opacity:.8;margin-top:4px}
+  #armed.ok{background:var(--surface);color:var(--corona)}
+  #armed:active{transform:scale(.99)}
+  #practica{width:100%;background:var(--surface-2);color:var(--ink);border-radius:10px;
+    padding:18px;font-size:17px;font-weight:680;border:1px solid var(--line)}
+  #practica small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:4px}
+  #practica:active{transform:scale(.99)}
+  .warn{border-left:3px solid var(--magenta);background:var(--surface);border-radius:6px;
+    padding:12px 15px;margin:18px 0 0;font-size:14.5px;color:var(--ink-2)}
+  .warn b{color:var(--magenta)}
+
+  /* ── pantalla en marcha ── */
+  #run{display:none;flex:1;flex-direction:column;gap:14px}
+  #run.on{display:flex}
+  .bar-top{display:flex;justify-content:space-between;align-items:baseline;
+    font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted)}
+  .bar-top b{color:var(--ink);font-weight:700;font-size:15px}
+
+  .card{background:var(--surface);border:2px solid var(--line);border-radius:14px;
+    padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;
+    transition:border-color .2s,background .2s}
+  .card.shoot{border-color:var(--corona)}
+  .card.turn{border-color:var(--line);background:transparent;border-style:dashed}
+  .card.filter{border-color:var(--magenta);background:#1B0D14}
+  .card.look{border-color:var(--look);background:#08160F}
+  .card.amber{border-color:var(--amber)}
+
+  .dial{font-family:ui-monospace,Menlo,monospace;font-size:clamp(54px,17vw,86px);
+    font-weight:750;line-height:.95;letter-spacing:-.04em;color:var(--corona)}
+  .card.filter .dial{color:var(--magenta);font-size:clamp(40px,12vw,60px)}
+  .card.turn .dial{color:var(--muted);font-size:clamp(34px,10vw,50px)}
+  .card.look .dial{color:var(--look)}
+  .card.amber .dial{color:var(--amber)}
+  .title{font-size:clamp(19px,4.4vw,26px);font-weight:700;letter-spacing:-.02em;
+    text-align:center;line-height:1.2;text-wrap:balance}
+  .card.filter .title{color:var(--magenta)}
+  .sub{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;color:var(--ink-2);
+    text-align:center;line-height:1.45;margin-top:-6px}
+
+  .count{font-family:ui-monospace,Menlo,monospace;font-size:clamp(48px,15vw,72px);
+    font-weight:740;line-height:1;letter-spacing:-.04em}
+  .count small{font-size:.32em;font-weight:500;color:var(--muted);margin-left:4px}
+
+  .track{width:100%;height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--corona);width:0%;border-radius:99px}
+  .card.filter .fill{background:var(--magenta)}
+  .card.look .fill{background:var(--look)}
+  .card.amber .fill{background:var(--amber)}
+  .card.turn .fill{background:var(--muted)}
+
+  .next{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:13px 16px;display:flex;align-items:center;gap:14px}
+  .next .lbl{font-size:10.5px;font-weight:660;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--muted);flex:0 0 auto}
+  .next .d{font-family:ui-monospace,Menlo,monospace;font-size:21px;font-weight:730;
+    color:var(--ink-2)}
+  .next .n{font-size:14.5px;color:var(--ink-2);min-width:0;line-height:1.3}
+
+  /* línea de tiempo global */
+  .global{position:relative;height:26px;margin-top:2px}
+  .gtrack{position:absolute;top:9px;left:0;right:0;height:5px;background:var(--surface-2);
+    border-radius:99px;overflow:hidden}
+  .gfill{height:100%;background:var(--ink-2);width:0%}
+  .mark{position:absolute;top:0;transform:translateX(-50%);text-align:center}
+  .mark i{display:block;width:2px;height:19px;background:var(--amber);margin:0 auto}
+  .mark span{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;color:var(--amber);
+    letter-spacing:.05em}
+
+  .ctrls{display:flex;gap:10px;margin-top:auto;padding-top:16px}
+  .ctrls button{flex:1;background:var(--surface);border:1px solid var(--line);
+    border-radius:9px;padding:15px;font-size:15px;font-weight:650;color:var(--ink-2)}
+  .ctrls button:active{background:var(--surface-2)}
+  .practicando{background:var(--amber);color:var(--ground);border-radius:7px;
+    padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;text-align:center}
+  #done{text-align:center;padding:30px 0}
+  #done .big{font-size:26px;font-weight:730;margin-bottom:8px}
+  #done p{color:var(--ink-2);font-size:15px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+  <div id="start">
+    <p class="eyebrow">Eclipse total · 12 agosto 2026 · 41.32791N 2.14077W</p>
+    <h1>Cronómetro de la totalidad</h1>
+
+    <div class="clock">
+      <div class="row">
+        <span class="lbl">hora de Madrid</span>
+        <span class="now mono" id="reloj">--:--:--</span>
+      </div>
+      <div class="cd mono" id="cd">--:--:--</div>
+      <div class="cdsub" id="cdsub">—</div>
+      <div class="aviso" id="aviso">—</div>
+    </div>
+
+    <p>La cuenta atrás va encadenando los contactos: <b>C1 → C2 → C3 → ocaso → C4</b>.
+    La secuencia de la totalidad arranca <b>sola</b> a las <b>20:28:43</b>, para que C2 y
+    C3 caigan exactamente en su hora. No hay que pulsar nada.</p>
+
+    <div class="focal">
+      <button id="f600" class="on">600 mm · f/6.3</button>
+      <button id="f200">200 mm · f/5.6</button>
+    </div>
+
+    <label class="optbox">
+      <input type="checkbox" id="optM3">
+      <span><b>Incluir M3 · luz cenicienta</b>
+      Recorta el segundo bloque de corona para pagarlo. Decídelo <em>ahora</em>.</span>
+    </label>
+
+    <button id="armed">🔔 Toca para activar el sonido<small>el navegador no deja sonar sin un toque previo</small></button>
+    <button id="practica">▶ Comenzar práctica<small>arranca ya, sin esperar al eclipse</small></button>
+
+    <div class="warn"><b>Antes de la hora:</b> cámara <b>sin cable</b>, filtro solar puesto,
+    dial en M2, presets guardados y el modo <b>M</b> cargado con los valores del diamante.<br><br>
+    <b>Verifica el reloj del móvil.</b> Todo el arranque automático depende de él: si va
+    desviado, la secuencia entra desviada. Contrasta la hora de Madrid de arriba contra una
+    fuente fiable antes del evento.</div>
+  </div>
+
+  <div id="run">
+    <div class="bar-top">
+      <span>transcurrido <b id="elapsed" class="mono">0:00</b></span>
+      <span id="c2c3">C2 en <b class="mono" id="tc">60 s</b></span>
+    </div>
+
+    <div class="global">
+      <div class="gtrack"><div class="gfill" id="gfill"></div></div>
+      <div class="mark" id="mC2"><i></i><span>C2</span></div>
+      <div class="mark" id="mC3"><i></i><span>C3</span></div>
+    </div>
+
+    <div class="card" id="card">
+      <div class="dial" id="dial">M2</div>
+      <div class="title" id="title">Creciente fino final</div>
+      <div class="sub" id="sub">ráfagas cortas · CON FILTRO</div>
+      <div class="count" id="count">50<small>s</small></div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+    </div>
+
+    <div class="next">
+      <span class="lbl">luego</span>
+      <span class="d" id="nd">⚠</span>
+      <span class="n" id="nn">Quitar el filtro</span>
+    </div>
+
+    <div class="ctrls">
+      <button id="pause">Pausa</button>
+      <button id="reset">Reiniciar</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ── el evento, anclado en tiempo absoluto ────────────────────────────────
+  // Contactos de Xavier Jubier para 41.32791N 2.14077W. La totalidad dura
+  // 103 s, no los 95 del plan viejo (que era para Teruel ciudad).
+  var C1_MS = 1786556114000;             // 2026-08-12 19:35:14 Madrid
+  var C2_MS = 1786559383000;             // 2026-08-12 20:29:43 Madrid
+  var C3_MS = 1786559486000;             // 2026-08-12 20:31:26 Madrid
+  // C4 NO está verificado contra Jubier: es la simetría del eclipse respecto
+  // al máximo (C3 + el intervalo C1→C2). Cae ~13 min DESPUÉS del ocaso, así
+  // que no es observable — el eclipse se corta solo cuando el Sol se pone.
+  var C4_MS = 1786562755000;             // ~21:25:55 Madrid · ESTIMADO
+  var OCASO_MS = 1786561975000;          // 21:12:55 Madrid · fin real de la vista
+
+  var CONTACTOS = [
+    {ms:C1_MS, etq:"C1", nom:"primer contacto",  nota:"empieza la parcialidad · filtro puesto"},
+    {ms:C2_MS, etq:"C2", nom:"segundo contacto", nota:"empieza la TOTALIDAD"},
+    {ms:C3_MS, etq:"C3", nom:"tercer contacto",  nota:"acaba la totalidad · filtro otra vez"},
+    {ms:OCASO_MS, etq:"☀", nom:"ocaso",          nota:"el Sol se pone · aquí acaba lo visible"},
+    {ms:C4_MS, etq:"C4", nom:"cuarto contacto",  nota:"estimado · ya bajo el horizonte"}
+  ];
+
+  var C2 = 60;                           // s desde el arranque de la secuencia
+  var C3 = C2 + (C3_MS - C2_MS)/1000;    // = 163
+  var INICIO_MS = C2_MS - C2*1000;       // 20:28:43 Madrid
+
+  function proximo(ahora){
+    for(var i=0;i<CONTACTOS.length;i++) if(CONTACTOS[i].ms > ahora) return CONTACTOS[i];
+    return null;
+  }
+
+  // Hora de Madrid SIEMPRE, pase lo que pase con la zona del dispositivo.
+  var fmtMadrid = new Intl.DateTimeFormat("es-ES", {
+    timeZone:"Europe/Madrid", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false
+  });
+
+  // Exposiciones por focal. Las de la totalidad no dependen del filtro —
+  // ahí está fuera— pero sí de la focal, por la apertura y el arrastre.
+  var FOCALES = {
+    600: {rafaga:"ISO 1600", diam:"1/8000", prom:"1/1000",
+          corona:"ISO 16000 · centro 1/80", ext:"centro 1/5", parcial:"ISO 12800 · 1/125"},
+    200: {rafaga:"ISO 1600", diam:"1/8000", prom:"1/800",
+          corona:"ISO 4000 · centro 1/30",  ext:"centro 0.6 s", parcial:"ISO 10000 · 1/125"}
+  };
+  var focal = 600;
+
+  function build(withM3){
+    var F = FOCALES[focal];
+    // La totalidad usa solo M · 1 · 2 · 3 — memoria interna. M1-M4 viven
+    // en la tarjeta y la cámara bloquea su acceso con el búfer lleno.
+    var s = [
+      {dur:50, dial:"M2", kind:"amber",  title:"Creciente fino final",        sub:"ráfagas cortas · "+F.parcial+" · CON FILTRO"},
+      {dur:7,  dial:"⚠",  kind:"filter", title:"QUITA EL FILTRO",             sub:"y gira el dial a M"},
+      {dur:8,  dial:"M",  kind:"shoot",  title:"Diamante + perlas C2",        sub:"mantén pulsado · "+F.diam+" · "+F.rafaga},
+      {dur:3,  dial:"→1", kind:"turn",   title:"Gira a la 1",                 sub:""},
+      {dur:7,  dial:"1",  kind:"shoot",  title:"Cromosfera + protuberancias", sub:"ráfaga · "+F.prom+" · "+F.rafaga},
+      {dur:3,  dial:"→2", kind:"turn",   title:"Gira a la 2",                 sub:""},
+      {dur:22, dial:"2",  kind:"shoot",  title:"Corona · 6 series HDR",       sub:"pulsa y suelta · "+F.corona},
+      {dur:3,  dial:"→3", kind:"turn",   title:"Gira a la 3",                 sub:""},
+      {dur:12, dial:"3",  kind:"shoot",  title:"Corona externa",              sub:"3 series · "+F.ext+" · parámetros mínimos"}
+    ];
+    if (withM3) s.push(
+      {dur:4,  dial:"→M3",kind:"turn",   title:"Gira a M3",                   sub:"puede no responder con el búfer lleno"},
+      {dur:8,  dial:"M3", kind:"shoot",  title:"Luz cenicienta",              sub:"2 series · vive en la TARJETA"}
+    );
+    // M3 cuesta 12 s, y sin compensarlos la ráfaga final empezaría DESPUÉS
+    // de C3, que es perder el diamante de salida. Se los descuenta al segundo
+    // bloque de corona, lo primero de la lista de sacrificio.
+    s.push(
+      {dur:3,  dial:"→2", kind:"turn",   title:"Vuelve a la 2",               sub:""},
+      withM3
+        ? {dur:10, dial:"2", kind:"shoot", title:"Corona · 3 series — el seguro", sub:"recortado para pagar M3"}
+        : {dur:22, dial:"2", kind:"shoot", title:"Corona · 6 series — el seguro", sub:"repetición de seguridad"},
+      {dur:4,  dial:"👁", kind:"look",   title:"Mira el eclipse",             sub:"aparta la vista de la cámara"},
+      {dur:3,  dial:"→1", kind:"turn",   title:"Gira a la 1",                 sub:""},
+      {dur:7,  dial:"1",  kind:"shoot",  title:"Cromosfera C3",               sub:"ráfaga · "+F.prom},
+      {dur:3,  dial:"→M", kind:"turn",   title:"Gira a M",                    sub:""},
+      {dur:9,  dial:"M",  kind:"shoot",  title:"Perlas C3 + diamante",        sub:"ráfaga atravesando C3"},
+      {dur:12, dial:"⚠",  kind:"filter", title:"PON EL FILTRO",               sub:"el Sol está reapareciendo"}
+    );
+    var t = 0;
+    s.forEach(function(x){ x.at = t; t += x.dur; });
+    s.total = t;
+    return s;
+  }
+
+  var steps = build(false), total = steps.total;
+  var t0 = 0, paused = false, pausedAt = 0, raf = null, cur = -1, lastTick = -1;
+  var practicando = false, armado = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var elStart=$("start"), elRun=$("run"), elCard=$("card");
+
+  // ── sonido ───────────────────────────────────────────────────────
+  // Onda triangular en vez de senoidal: tiene armónicos, así que corta el
+  // ruido de fondo (viento, gente) mucho mejor a igual volumen.
+  var actx = null;
+  function tone(freq, ms, gain, delay, type){
+    if(!actx) return;
+    try{
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "triangle"; o.frequency.value = freq;
+      var t = actx.currentTime + (delay || 0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + .012);   // ataque seco
+      g.gain.exponentialRampToValueAtTime(0.0001, t + ms/1000);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + ms/1000 + .03);
+    }catch(e){}
+  }
+  function cue(kind){
+    if(kind === "filter"){                       // cuatro golpes, lo más audible
+      tone(1500,150,.75,0,   "square");
+      tone(1500,150,.75,0.20,"square");
+      tone(1500,150,.75,0.40,"square");
+      tone(1500,420,.75,0.60,"square");
+    }
+    else if(kind === "look"){ tone(660,260,.5,0); tone(880,340,.5,0.20); }
+    else if(kind === "turn"){ tone(760,130,.5,0); tone(520,200,.5,0.13); }
+    else { tone(880,130,.62,0); tone(1320,240,.62,0.13); }
+  }
+
+  var lock = null;
+  function keepAwake(){
+    try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){lock=l;}).catch(function(){}); }catch(e){}
+  }
+
+  function fmt(s){
+    s = Math.max(0, Math.floor(s));
+    return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+  }
+  function hms(s){
+    s = Math.max(0, Math.floor(s));
+    return String(Math.floor(s/3600)).padStart(2,"0") + ":" +
+           String(Math.floor(s/60)%60).padStart(2,"0") + ":" +
+           String(s%60).padStart(2,"0");
+  }
+
+  // ── cuenta atrás en la pantalla inicial ──────────────────────────
+  // El arranque va contra el reloj absoluto, no contra un contador propio:
+  // así da igual cuándo se abra la página, y si se abre tarde entra en el
+  // paso que toque en vez de empezar por el principio.
+  // Pinta la cuenta atrás al siguiente contacto: C1 → C2 → C3 → ocaso → C4.
+  // Devuelve false cuando ya no queda ninguno.
+  function pintarContacto(elCd, elSub, ahora){
+    var p = proximo(ahora);
+    if(!p){
+      elCd.textContent = "—";
+      elCd.className = "cd mono";
+      elSub.textContent = "el eclipse ha terminado";
+      return false;
+    }
+    var faltan = (p.ms - ahora)/1000;
+    elCd.textContent = hms(faltan);
+    elCd.className = "cd mono" + (faltan <= 60 ? " now" : faltan <= 600 ? " soon" : "");
+    elSub.innerHTML = "para <b>" + p.etq + "</b> · " + p.nom +
+                      " · " + fmtMadrid.format(new Date(p.ms)) +
+                      "<br>" + p.nota;
+    return true;
+  }
+
+  function tickStart(){
+    var ahora = Date.now();
+    $("reloj").textContent = fmtMadrid.format(new Date(ahora));
+    pintarContacto($("cd"), $("cdsub"), ahora);
+
+    var faltan = (INICIO_MS - ahora)/1000;
+    var av = $("aviso");
+    if(faltan > 0){
+      av.innerHTML = "la secuencia arranca sola en <b>" + hms(faltan) + "</b>" +
+                     " · 20:28:43";
+    } else if(ahora < INICIO_MS + total*1000){
+      arrancar(false);                      // ya tocaba: entra donde corresponda
+      return;
+    } else {
+      av.innerHTML = "— la totalidad ya pasó · usa la práctica para ensayar —";
+      $("armed").innerHTML = "— ya no hay arranque automático —";
+      $("armed").classList.add("ok");
+      $("armed").disabled = true;
+    }
+    armado = setTimeout(tickStart, 250);
+  }
+
+  function paint(i){
+    var s = steps[i];
+    elCard.className = "card " + s.kind;
+    $("dial").textContent  = s.dial;
+    $("title").textContent = s.title;
+    $("sub").textContent   = s.sub;
+    $("sub").style.display = s.sub ? "" : "none";
+    var n = steps[i+1];
+    $("nd").textContent = n ? n.dial : "✓";
+    $("nn").textContent = n ? n.title : "Secuencia terminada";
+  }
+
+  function frame(){
+    if(paused) return;
+    var el = (Date.now() - t0)/1000;
+
+    var i = 0;
+    while(i < steps.length-1 && el >= steps[i+1].at) i++;
+    if(el >= total) return finish();
+
+    if(i !== cur){ cur = i; paint(i); cue(steps[i].kind); lastTick = -1; }
+
+    var s = steps[i], into = el - s.at, left = s.dur - into;
+    $("count").innerHTML = Math.ceil(left) + "<small>s</small>";
+    $("fill").style.width = Math.min(100, into/s.dur*100) + "%";
+
+    var tick = Math.ceil(left);
+    if(tick <= 3 && tick >= 1 && tick !== lastTick){ lastTick = tick; tone(1000, 80, .42, 0); }
+
+    $("elapsed").textContent = fmt(el);
+    $("gfill").style.width = Math.min(100, el/total*100) + "%";
+    if(el < C2)      $("c2c3").innerHTML = 'C2 en <b class="mono">' + Math.ceil(C2-el) + ' s</b>';
+    else if(el < C3) $("c2c3").innerHTML = 'C3 en <b class="mono">' + Math.ceil(C3-el) + ' s</b>';
+    else             $("c2c3").innerHTML = '<b class="mono">tras C3</b>';
+
+    raf = requestAnimationFrame(frame);
+  }
+
+  function finish(){
+    cancelAnimationFrame(raf);
+    tone(880,220,.6,0); tone(1180,240,.6,0.24); tone(1480,520,.6,0.46);
+    elRun.innerHTML =
+      '<div id="done"><div class="big">Secuencia terminada</div>' +
+      '<p>Filtro puesto. Sigue con la parcialidad, subiendo el ISO según baja el Sol.</p></div>' +
+      '<div class="clock">' +
+        '<div class="row"><span class="lbl">hora de Madrid</span>' +
+        '<span class="now mono" id="reloj2">--:--:--</span></div>' +
+        '<div class="cd mono" id="cd2">--:--:--</div>' +
+        '<div class="cdsub" id="cdsub2">—</div>' +
+      '</div>' +
+      '<div class="ctrls"><button id="reset2">Volver</button></div>';
+    document.getElementById("reset2").onclick = function(){ location.reload(); };
+    // la cadena sigue viva después de la totalidad: ocaso y C4
+    (function tickFin(){
+      var ahora = Date.now();
+      $("reloj2").textContent = fmtMadrid.format(new Date(ahora));
+      pintarContacto($("cd2"), $("cdsub2"), ahora);
+      setTimeout(tickFin, 500);
+    })();
+  }
+
+  // practica=true  -> arranca ya, contando desde ahora (ensayo)
+  // practica=false -> se engancha al reloj absoluto, de modo que C2 y C3
+  //                   caen en su hora aunque la página se abra a destiempo
+  function arrancar(practica){
+    if(armado){ clearTimeout(armado); armado = null; }
+    practicando = practica;
+    steps = build($("optM3").checked);
+    total = steps.total;
+    // Reutiliza el contexto que creó el armado. Crear uno nuevo aquí lo dejaría
+    // suspendido en el arranque automático —no hay gesto del usuario— y la
+    // secuencia entera saldría muda.
+    try{ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+          if(actx.state === "suspended") actx.resume(); }catch(e){}
+    keepAwake();
+    elStart.style.display = "none";
+    elRun.classList.add("on");
+    $("mC2").style.left = (C2/total*100) + "%";
+    $("mC3").style.left = (C3/total*100) + "%";
+    if(practica){
+      document.querySelector(".ctrls").insertAdjacentHTML("beforebegin",
+        '<div class="practicando">práctica — no es la hora real</div>');
+    }
+    t0 = practica ? Date.now() : INICIO_MS;
+    cur = -1;
+    cue("shoot");
+    raf = requestAnimationFrame(frame);
+  }
+
+  // El navegador bloquea el audio hasta que hay un gesto del usuario. Como el
+  // arranque es automático, ese gesto no va a existir cuando llegue la hora:
+  // hay que provocarlo antes, y por eso armar es un botón y no un cartel.
+  function armarSonido(){
+    try{
+      if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+    }catch(e){}
+    tone(880,120,.5,0); tone(1320,200,.5,0.12);      // prueba audible
+    keepAwake();
+    var b = $("armed");
+    b.classList.add("ok");
+    b.innerHTML = "⏱ ARMADO — arranca solo a las 20:28:43" +
+                  "<small>sonido activo · deja esta pantalla abierta</small>";
+  }
+
+  $("f600").onclick = function(){ focal = 600; this.classList.add("on"); $("f200").classList.remove("on"); };
+  $("f200").onclick = function(){ focal = 200; this.classList.add("on"); $("f600").classList.remove("on"); };
+  $("armed").onclick = armarSonido;
+  $("practica").onclick = function(){ arrancar(true); };
+  $("pause").onclick = function(){
+    if(paused){ t0 += Date.now() - pausedAt; paused = false;
+                this.textContent = "Pausa"; raf = requestAnimationFrame(frame); }
+    else      { paused = true; pausedAt = Date.now(); this.textContent = "Reanudar"; }
+  };
+  $("reset").onclick = function(){ location.reload(); };
+
+  tickStart();
+})();
+</script>

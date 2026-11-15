@@ -1,0 +1,111 @@
+Necesito que calcules las tablas de exposición para fotografiar un eclipse solar
+total. Quiero que derives tú los valores desde la física; no me des reglas
+generales ni tablas copiadas de guías al uso, y explícame el método y las
+constantes que utilices.
+
+=== EL EVENTO ===
+Eclipse total de Sol del 12 de agosto de 2026.
+Punto de fotografía: 41.32791 N, 2.14077 W (provincia de Soria, España).
+Horas locales de Madrid (CEST = UTC+2), contactos de Xavier Jubier para esa
+coordenada exacta:
+
+  C1 (primer contacto)   19:35:14   Sol a 16,89° de altura
+  C2 (inicio totalidad)  20:29:43   Sol a  6,88°
+  Máximo                 20:30:34   Sol a  6,72°  ·  masa de aire 8,01
+  C3 (fin totalidad)     20:31:26   Sol a  6,57°
+  Ocaso en el punto      21:12:55
+  C4 (estimado)         ~21:25:55   ya bajo el horizonte
+
+Duración de la totalidad: 103 segundos.
+El Sol se pone antes de C4: la parcialidad final se corta en el ocaso.
+Horizonte oeste despejado, llanura.
+
+=== ATMÓSFERA ===
+Coeficiente de extinción ajustado con tomas del propio emplazamiento:
+k ≈ 0,30 magnitudes por masa de aire. Rango plausible según el estado del
+cielo: 0,20 con aire limpio a 0,40 con calima.
+Pronóstico de nubosidad media en la visual al Sol durante la totalidad: 10,3 %.
+La altura del Sol es baja durante todo el evento, así que la extinción
+atmosférica es un término dominante y cambia deprisa: tenlo en cuenta como
+variable, no como una corrección fija.
+
+=== CÁMARA ===
+Sony a7R IIIA (ILCE-7RM3A), firmware 1.00.
+  · Fotograma completo 7952 × 5304 px · paso de píxel 4,5 µm
+  · Modo recorte APS-C disponible: 5168 × 3448 px, mismo paso de píxel
+  · RAW de 14 bits, nivel de negro 512
+  · Sensibilidad nativa ISO 100–32000, ampliable a 50–102400
+  · Ráfaga continua ~10 fps, búfer de unos 70–80 fotogramas
+  · Horquillado en 3, 5 o 9 fotogramas, con paso de 0,3 a 3,0 EV
+    (los 9 fotogramas solo admiten paso de hasta 1 EV)
+  · MEDIDO: a la velocidad de obturación más rápida del cuerpo la exposición
+    real no es fotométricamente fiable — tres tomas idénticas dispersaron
+    0,25 pasos. No apoyes ningún cálculo en esa velocidad.
+  · La medición multizona no sirve con el filtro puesto: el disco solar ocupa
+    una fracción mínima de un cuadro por lo demás negro y el fotómetro mide el
+    fondo. Exposición manual.
+
+=== ÓPTICA ===
+Sony FE 200-600mm F5.6-6.3 G OSS.
+  · Apertura máxima: f/5.6 a 200 mm, f/6.3 a 600 mm
+  · Focal efectiva medida: unos 557 mm cuando el barrilete marca 600 mm (−7 %)
+  · Trípode fijo, SIN montura de seguimiento
+
+=== FILTRO SOLAR ===
+SVBONY SV229, variante W9183B. Lámina de polímero sobre marco de aluminio,
+apertura libre 103 mm, norma ISO 12312-2:2015, tinte naranja.
+
+  · ATENUACIÓN MEDIDA: 23,1 pasos (±0,3), transmisión ~1,2×10⁻⁷.
+    El fabricante no publica densidad óptica ni transmisión. Esta cifra es
+    medida, no de catálogo, y es muy superior a la que sugeriría la norma:
+    ÚSALA, no la sustituyas por el valor típico de un filtro solar comercial.
+  · Método: fotometría del disco solar sobre RAW lineal sin escalar,
+    convertido a luminancia y contrastado con la luminancia real del disco.
+    Verificada por linealidad en un barrido de obturación (0,7 % de dispersión)
+    y confirmada a 600 mm.
+  · El tinte naranja deja el canal azul casi a cero.
+  · Produce una aureola de dispersión de ~7 % del brillo del disco a 1,1 radios
+    solares, propia del filtro y el lente.
+  · No viñetea a 600 mm: uniformidad del disco 0,9 %.
+  · El filtro es SOLO para la parcialidad. Durante la totalidad se retira.
+
+=== RESTRICCIONES DE EJECUCIÓN ===
+  · Sin seguimiento: la rotación terrestre mueve el Sol a ~15 segundos de arco
+    por segundo. Deriva de ahí el límite de exposición por arrastre para cada
+    focal, y dime qué criterio de arrastre aceptable aplicas.
+  · La cámara va desconectada del ordenador durante la totalidad.
+  · Solo hay cuatro configuraciones accesibles durante la totalidad, así que
+    las etapas deben agruparse en cuatro ajustes como máximo.
+  · Retirar y reponer el filtro consume segundos dentro de los 103.
+
+=== ETAPAS A CAPTURAR ===
+  Parcialidad C1 → C2 (con filtro)
+  Creciente fino final antes de C2
+  Perlas de Baily y anillo de diamante en C2
+  Cromosfera
+  Protuberancias
+  Corona interna (~1,1 radios solares)
+  Corona media (~2 radios)
+  Corona externa (~4 radios)
+  Luz cenicienta sobre el disco lunar
+  Perlas de Baily en C3
+  Parcialidad C3 → ocaso (con filtro)
+
+=== LO QUE NECESITO ===
+1. Tabla de exposición de la parcialidad con filtro, desde C1 hasta C2,
+   mostrando cómo evoluciona según baja el Sol y por qué.
+2. Exposición para cada estructura de la totalidad, sin filtro. Indica de
+   forma explícita qué brillo superficial asumes para cada una respecto a la
+   fotosfera, y de dónde sacas esas cifras.
+3. Un horquillado que cubra el rango completo de la corona: dime su centro,
+   su amplitud y cuántos fotogramas, y justifica qué extremo del horquillado
+   fija la sensibilidad.
+4. El límite de arrastre para cada focal y cómo acota lo anterior.
+5. Qué estructuras NO son alcanzables con este equipo y por qué.
+6. Todo por duplicado, en dos variantes: a 600 mm y a 200 mm.
+7. Encuadre en radios solares con cada focal, en fotograma completo y en
+   recorte APS-C, y si el recorte afecta o no a la exposición.
+
+Trabaja en pasos de luz, indica el margen de incertidumbre de cada resultado y
+señala cuál es la fuente de error dominante. Si algún dato te falta para
+cerrar el cálculo, pídemelo antes de estimarlo.

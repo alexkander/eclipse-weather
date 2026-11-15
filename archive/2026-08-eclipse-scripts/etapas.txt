@@ -1,0 +1,24 @@
+Que quiero capturar
+- Parcialidad (C1 - C2)
+- Perlas de Baily (C2)
+- Anillo de diamante
+- Cromosfera
+- Protuberancias
+- Corona interna
+- Corona media
+- Corona externa
+- Luz cenicienta (disco lunar)
+- Perlas de Baily (C3)
+- Parcialidad (C3 - C4)
+
+Las fases que tengo contempladas actualmente
+- Parciales (C1→C2): Disparos único
+- Creciente fino final: 10s antes de C2 Hi+
+- Perlas de Baily C2 + anillo diamante: 10s mas despues de C2.
+- Cromosfera y protuberancias: Hi+
+- Corona interna: BRK C
+- Corona media: BRK C
+- Corona externa: BRK C
+- Luz cenicienta (disco lunar): Único (manual)
+- Perlas de Baily C3: 10s antes y 10s despues de C3.
+- Parciales (C3→ocaso): Disparos unicos

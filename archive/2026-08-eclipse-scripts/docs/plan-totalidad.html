@@ -1,0 +1,367 @@
+<title>Plan de captura · Totalidad 12-ago-2026</title>
+<style>
+  :root{
+    --ground:#F2F3F6; --surface:#FFFFFF; --surface-2:#E9EBF1;
+    --ink:#12161F; --ink-2:#3D4557; --muted:#6B7288; --line:#CDD2DE;
+    --corona:#2B4A7A; --corona-soft:#DDE4F1;
+    --amber:#9A6410; --amber-soft:#F6E6C8;
+    --magenta:#A81E48; --magenta-soft:#F8DCE4;
+    --shadow:0 1px 2px rgba(18,22,31,.06),0 8px 24px rgba(18,22,31,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+      --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+      --corona:#9DB8E8; --corona-soft:#18243A;
+      --amber:#E3A44A; --amber-soft:#2A2010;
+      --magenta:#EC6B8F; --magenta-soft:#2E1420;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#080B11; --surface:#111621; --surface-2:#19202D;
+    --ink:#E7EAF2; --ink-2:#B3BBCC; --muted:#7F8799; --line:#252D3C;
+    --corona:#9DB8E8; --corona-soft:#18243A;
+    --amber:#E3A44A; --amber-soft:#2A2010;
+    --magenta:#EC6B8F; --magenta-soft:#2E1420;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    background:var(--ground); color:var(--ink);
+    font:400 17px/1.65 Georgia,"Iowan Old Style","Times New Roman",serif;
+    margin:0; padding:0;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(18px,4vw,40px) 96px}
+  .sans{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+  .eyebrow{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:11px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 14px;
+  }
+  h1{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:clamp(30px,5.2vw,50px);font-weight:700;letter-spacing:-.025em;line-height:1.06;
+    margin:0 0 18px;text-wrap:balance;
+  }
+  h2{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:clamp(21px,2.7vw,27px);font-weight:680;letter-spacing:-.018em;line-height:1.2;
+    margin:0 0 6px;text-wrap:balance;
+  }
+  h3{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:15px;font-weight:660;letter-spacing:-.005em;margin:0 0 8px;
+  }
+  p{margin:0 0 15px;max-width:66ch;color:var(--ink-2)}
+  .lede{font-size:19px;color:var(--ink-2);max-width:62ch}
+  strong{color:var(--ink);font-weight:700}
+  section{margin-top:clamp(44px,6vw,76px)}
+  .sec-head{border-top:1px solid var(--line);padding-top:20px;margin-bottom:26px}
+
+  /* key facts strip */
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:30px 0 0}
+  .fact{background:var(--surface);padding:15px 17px}
+  .fact dt{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:650;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .fact dd{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .fact dd small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0}
+
+  /* timeline */
+  .tl-scroll{overflow-x:auto;padding-bottom:6px}
+  .tl{display:flex;min-width:760px;gap:2px;margin:0 0 8px}
+  .tl-seg{position:relative;border-radius:2px;padding:9px 8px 11px;min-width:0;
+    background:var(--corona-soft);border-top:3px solid var(--corona)}
+  .tl-seg.f{background:var(--amber-soft);border-top-color:var(--amber)}
+  .tl-seg.crit{background:var(--magenta-soft);border-top-color:var(--magenta)}
+  .tl-id{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ink);display:block}
+  .tl-nm{font-family:system-ui,sans-serif;font-size:11px;line-height:1.3;color:var(--ink-2);display:block;margin-top:3px}
+  .tl-dur{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--muted);display:block;margin-top:5px}
+  .tl-axis{display:flex;min-width:760px;justify-content:space-between;
+    font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);
+    border-top:1px solid var(--line);padding-top:6px}
+
+  /* stage cards */
+  .stages{display:grid;gap:12px;margin-top:8px}
+  .stage{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--corona);
+    border-radius:3px;padding:16px 18px;box-shadow:var(--shadow)}
+  .stage.f{border-left-color:var(--amber)}
+  .stage.crit{border-left-color:var(--magenta)}
+  .stage-top{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:8px}
+  .stage-id{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;
+    color:var(--ink);background:var(--surface-2);padding:2px 7px;border-radius:2px}
+  .stage-t{font-family:system-ui,sans-serif;font-weight:660;font-size:16px;color:var(--ink)}
+  .stage-w{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);margin-left:auto}
+  .stage p{margin:0;font-size:15px;max-width:78ch}
+  .stage .set{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--ink);
+    margin-top:9px;padding-top:9px;border-top:1px dotted var(--line)}
+
+  /* matrix */
+  .tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;min-width:1080px;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:12px}
+  thead th{position:sticky;top:0;background:var(--surface-2);color:var(--ink);
+    font-weight:700;text-align:left;padding:9px 10px;border-bottom:2px solid var(--line);
+    white-space:nowrap;font-size:11.5px}
+  thead th.grp-f{color:var(--amber)}
+  thead th.grp-t{color:var(--corona)}
+  thead th.grp-c{color:var(--magenta)}
+  tbody th{text-align:left;font-weight:600;padding:7px 10px;white-space:nowrap;
+    color:var(--ink);border-bottom:1px solid var(--line);background:var(--surface)}
+  tbody td{padding:7px 10px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  tr.var th{border-left:3px solid var(--magenta)}
+  tr.var td{color:var(--ink);font-weight:600}
+  tr.var th,tr.var td{background:var(--magenta-soft)}
+  tr.konst th{border-left:3px solid transparent}
+  tr.konst th,tr.konst td{color:var(--muted);font-weight:400}
+  tr.ro th::after{content:" RO";font-size:9px;color:var(--muted);letter-spacing:.08em}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;
+    font-family:system-ui,sans-serif;font-size:12.5px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+  /* callouts */
+  .note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--amber);
+    border-radius:3px;padding:15px 18px;margin:18px 0}
+  .note.danger{border-left-color:var(--magenta)}
+  .note h3{color:var(--ink)}
+  .note p:last-child{margin-bottom:0}
+
+  ul{margin:0 0 15px;padding-left:20px;max-width:66ch;color:var(--ink-2)}
+  li{margin-bottom:7px}
+  li::marker{color:var(--muted)}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;
+    background:var(--surface-2);padding:1px 5px;border-radius:2px;color:var(--ink)}
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:18px;
+    font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)}
+  @media (max-width:600px){ body{font-size:16px} .fact dd{font-size:17px} }
+</style>
+
+<div class="wrap">
+
+<p class="eyebrow">Eclipse total · 12 agosto 2026 · Teruel</p>
+<h1>Los 95 segundos</h1>
+<p class="lede">Plan de etapas y valores de cada parámetro para la totalidad, con la Sony a7R IIIA y el FE&nbsp;200-600&nbsp;mm. Todas las horas en UTC.</p>
+
+<dl class="facts">
+  <div class="fact"><dt>Totalidad</dt><dd>~95 s</dd></div>
+  <div class="fact"><dt>Máximo</dt><dd>18:31:51 <small>UTC</small></dd></div>
+  <div class="fact"><dt>Altura del Sol</dt><dd>~5°</dd></div>
+  <div class="fact"><dt>Extinción estimada</dt><dd>+3 <small>pasos</small></dd></div>
+  <div class="fact"><dt>Parámetros que cambian</dt><dd>2 <small>de 20</small></dd></div>
+</dl>
+
+<section>
+  <div class="sec-head">
+    <p class="eyebrow">Primero</p>
+    <h2>Evaluación de tu listado</h2>
+  </div>
+
+  <p>Tu secuencia es correcta y está completa: cubre los objetivos clásicos en el orden en que ocurren, y la idea de abrir y cerrar con ráfagas a ambos lados de C2 y C3 es exactamente lo que hay que hacer. Cuatro observaciones.</p>
+
+  <div class="note danger">
+    <h3>Falta el filtro solar, y es lo más importante</h3>
+    <p>No aparece en ninguna fase. Toda la parcialidad —antes de C2 y después de C3— exige filtro solar de densidad 5. Sin él, a 600&nbsp;mm dañas el obturador y el sensor en segundos, y mirar por el visor es peligroso. El filtro sale justo antes de C2 y vuelve justo después de C3: son las dos maniobras manuales más críticas de toda la sesión y hay que ensayarlas hasta hacerlas sin mirar.</p>
+  </div>
+
+  <div class="note">
+    <h3>Corona interna, media y externa no son tres tomas</h3>
+    <p>Son <strong>la misma imagen a distintas exposiciones</strong>. No puedes apuntar a la corona interna: sale en el mismo fotograma que la externa, solo que una está bien expuesta y la otra no. Dedicarles tres fases separadas gasta segundos irrecuperables reconfigurando la cámara para nada. Un solo serie de bracketing de 9 fotogramas a 1&nbsp;EV las captura <strong>las tres a la vez</strong>, y tarda menos de dos segundos. Con eso liberas tiempo para repetir la serie, que es lo que de verdad te protege.</p>
+  </div>
+
+  <div class="note">
+    <h3>La luz cenicienta probablemente no va a salir</h3>
+    <p>Con el Sol a 5° el cielo durante la totalidad sigue relativamente claro, y la corona —millones de veces más brillante que el disco lunar iluminado por la Tierra— lo va a inundar. Es un objetivo legítimo pero muy ambicioso en estas condiciones. Mi recomendación: no le dediques una fase propia; que salga, si sale, en los fotogramas más largos del serie de exposición larga.</p>
+  </div>
+
+  <div class="note">
+    <h3>Falta redundancia, y sobra un objetivo</h3>
+    <p>Solo tienes un intento. Un segunda serie de corona idéntico al primero vale más que cualquier toma única adicional: cubre un fallo de enfoque, una vibración, una nube fina. Por eso el plan de abajo repite la serie en dos bloques separados.</p>
+    <p>Y una cosa que no es fotográfica: <strong>reserva diez segundos para mirar el eclipse con tus propios ojos</strong>. No vas a repetirlo, y las fotos no te lo devuelven.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="eyebrow">Recomendación</p>
+    <h2>Siete etapas dentro de la totalidad</h2>
+  </div>
+  <p>Anchura proporcional a la duración. El color indica el estado del filtro: <span class="mono" style="color:var(--amber)">ámbar = filtro puesto</span>, <span class="mono" style="color:var(--corona)">azul = sin filtro</span>, <span class="mono" style="color:var(--magenta)">magenta = maniobra crítica</span>.</p>
+
+  <div class="tl-scroll">
+    <div class="tl">
+      <div class="tl-seg f" style="flex:6"><span class="tl-id">F2</span><span class="tl-nm">Creciente final</span><span class="tl-dur">50 s</span></div>
+      <div class="tl-seg crit" style="flex:1.2"><span class="tl-id">⚠</span><span class="tl-nm">Quitar filtro</span><span class="tl-dur">7 s</span></div>
+      <div class="tl-seg" style="flex:1.4"><span class="tl-id">T1</span><span class="tl-nm">Diamante + Perlas C2</span><span class="tl-dur">8 s</span></div>
+      <div class="tl-seg" style="flex:1.4"><span class="tl-id">T2</span><span class="tl-nm">Cromosfera</span><span class="tl-dur">8 s</span></div>
+      <div class="tl-seg" style="flex:3.5"><span class="tl-id">T3</span><span class="tl-nm">Corona HDR · serie A</span><span class="tl-dur">22 s</span></div>
+      <div class="tl-seg" style="flex:2.7"><span class="tl-id">T4</span><span class="tl-nm">Corona externa</span><span class="tl-dur">17 s</span></div>
+      <div class="tl-seg" style="flex:3.5"><span class="tl-id">T5</span><span class="tl-nm">Corona HDR · serie B</span><span class="tl-dur">22 s</span></div>
+      <div class="tl-seg" style="flex:1.7"><span class="tl-id">T6</span><span class="tl-nm">Cromosfera C3</span><span class="tl-dur">10 s</span></div>
+      <div class="tl-seg" style="flex:1.8"><span class="tl-id">T7</span><span class="tl-nm">Perlas + Diamante C3</span><span class="tl-dur">11 s</span></div>
+      <div class="tl-seg crit" style="flex:1.2"><span class="tl-id">⚠</span><span class="tl-nm">Poner filtro</span><span class="tl-dur">7 s</span></div>
+      <div class="tl-seg f" style="flex:2.5"><span class="tl-id">F3</span><span class="tl-nm">Parcialidad → ocaso</span><span class="tl-dur">→</span></div>
+    </div>
+    <div class="tl-axis"><span>C2 −60 s</span><span>C2 · 18:30:15</span><span>máximo · 18:31:51</span><span>C3 · 18:31:50</span><span>C3 +60 s</span></div>
+  </div>
+
+  <div class="stages">
+    <div class="stage f">
+      <div class="stage-top"><span class="stage-id">F1</span><span class="stage-t">Parcialidad C1 → C2</span><span class="stage-w">17:36 → 18:30 UTC · ~54 min</span></div>
+      <p>Tomas únicas cada 2–5 minutos para documentar el avance de la Luna. El Sol baja de ~13° a 5° durante esta fase, así que la extinción crece continuamente: <strong>hay que ir alargando la exposición sobre la marcha</strong>, no vale un valor fijo.</p>
+      <div class="set">FILTRO ND5 · Single Shot · 1/500 → 1/125 · ISO 200</div>
+    </div>
+    <div class="stage f">
+      <div class="stage-top"><span class="stage-id">F2</span><span class="stage-t">Creciente fino final</span><span class="stage-w">C2 −60 s → −10 s</span></div>
+      <p>Ráfagas cortas del creciente adelgazando. Última oportunidad de comprobar encuadre y enfoque con el filtro todavía puesto.</p>
+      <div class="set">FILTRO ND5 · Continuous Hi+ · 1/250 · ISO 200</div>
+    </div>
+    <div class="stage crit">
+      <div class="stage-top"><span class="stage-id">⚠</span><span class="stage-t">Quitar filtro · fijar ISO 800</span><span class="stage-w">C2 −10 s → −3 s</span></div>
+      <p>Retirar el filtro y subir el ISO a 800. Ensayado, son cuatro segundos. Sin ensayar, se comen el anillo de diamante.</p>
+      <div class="set">SIN FILTRO a partir de aquí</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T1</span><span class="stage-t">Anillo de diamante + Perlas de Baily C2</span><span class="stage-w">C2 −3 s → +5 s · 8 s</span></div>
+      <p>El fenómeno dura uno o dos segundos y no admite bracketing: hay que ametrallarlo. Ráfaga continua a exposición fija, empezando <strong>antes</strong> del contacto.</p>
+      <div class="set">Continuous Hi+ · 1/6400 · ISO 800 · ~80 fotogramas</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T2</span><span class="stage-t">Cromosfera + protuberancias</span><span class="stage-w">C2 +5 s → +13 s · 8 s</span></div>
+      <p>El arco rosado de la cromosfera y las protuberancias son visibles solo en los primeros segundos tras C2. Exposición corta, ráfaga.</p>
+      <div class="set">Continuous Hi+ · 1/3200 · ISO 800</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T3</span><span class="stage-t">Corona · serie HDR A</span><span class="stage-w">C2 +13 s → +35 s · 22 s</span></div>
+      <p><strong>Una «serie» es una sola pulsación mantenida.</strong> En <code>BRK C</code> la cámara suelta ella sola los 9 fotogramas subiendo la exposición entre uno y otro — no hay que disparar nueve veces, ni combinar bracketing con ráfaga. Cada serie cubre de 1/3200 a 1/13, es decir <strong>de la cromosfera a la corona externa de una vez</strong>, y tarda menos de 2 s. Sueltas, vuelves a pulsar, y así 5–8 veces. Compones en HDR después.</p>
+      <div class="set">BRK C 1.0 EV × 9 · centro 1/200 · ISO 800 · cubre Q10 → Q2</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T4</span><span class="stage-t">Corona externa + luz cenicienta</span><span class="stage-w">C2 +35 s → +52 s · 17 s</span></div>
+      <p>Exposiciones largas, fuera del alcance dla serie anterior. Aquí es donde aparecerían las estructuras más tenues de la corona y, con suerte, el disco lunar. Requiere trípode absolutamente firme y disparo sin vibración.</p>
+      <div class="set">BRK C 1.0 EV × 5 · centro 1/3 s · ISO 800 · cubre 1/13 → 1,3 s</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T5</span><span class="stage-t">Corona · serie HDR B</span><span class="stage-w">C2 +52 s → +74 s · 22 s</span></div>
+      <p>Idéntico a T3. No es un objetivo nuevo: es <strong>el seguro</strong>. Si algo salió mal en el primer bloque —vibración, una nube, un error de ajuste— este lo cubre. Es el mejor uso posible de 22 segundos.</p>
+      <div class="set">BRK C 1.0 EV × 9 · centro 1/200 · ISO 800</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T6</span><span class="stage-t">Cromosfera + protuberancias C3</span><span class="stage-w">C2 +74 s → +84 s · 10 s</span></div>
+      <p>La cromosfera reaparece por el borde opuesto antes de C3. Mismos ajustes que T2.</p>
+      <div class="set">Continuous Hi+ · 1/3200 · ISO 800</div>
+    </div>
+    <div class="stage">
+      <div class="stage-top"><span class="stage-id">T7</span><span class="stage-t">Perlas de Baily C3 + anillo de diamante</span><span class="stage-w">C2 +84 s → +95 s · 11 s</span></div>
+      <p>Ráfaga hasta pasado C3. En cuanto reaparezca el primer destello de fotosfera, <strong>deja de mirar por el visor</strong>.</p>
+      <div class="set">Continuous Hi+ · 1/6400 · ISO 800</div>
+    </div>
+    <div class="stage crit">
+      <div class="stage-top"><span class="stage-id">⚠</span><span class="stage-t">Poner filtro · volver a ISO 200</span><span class="stage-w">C3 +0 s → +7 s</span></div>
+      <p>Sin prisa pero sin pausa: cada segundo sin filtro con el Sol reapareciendo es riesgo para el sensor.</p>
+      <div class="set">FILTRO ND5 puesto antes de volver a disparar</div>
+    </div>
+    <div class="stage f">
+      <div class="stage-top"><span class="stage-id">F3</span><span class="stage-t">Parcialidad C3 → ocaso</span><span class="stage-w">18:32 → puesta de Sol</span></div>
+      <p>El Sol se pone <strong>antes</strong> de que termine el eclipse, así que esta fase se corta sola. La extinción se dispara según baja: alarga la exposición continuamente.</p>
+      <div class="set">FILTRO ND5 · Single Shot · 1/125 → 1/30 · ISO 200</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="eyebrow">Matriz secuencial</p>
+    <h2>Cada parámetro en cada etapa</h2>
+  </div>
+  <p>Las filas resaltadas son las que cambian; las atenuadas mantienen el mismo valor de principio a fin. <strong>Dentro de los 95 segundos solo se tocan dos: <code>shutterspeed</code> y <code>capturemode</code>.</strong> El ISO cambia dos veces, ambas fuera de la totalidad. Todo lo demás se deja fijado antes de empezar y no se vuelve a mirar.</p>
+
+  <div class="tbl-scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Parámetro</th>
+        <th class="grp-f">F1</th><th class="grp-f">F2</th>
+        <th class="grp-c">⚠</th>
+        <th class="grp-t">T1</th><th class="grp-t">T2</th><th class="grp-t">T3</th><th class="grp-t">T4</th><th class="grp-t">T5</th><th class="grp-t">T6</th><th class="grp-t">T7</th>
+        <th class="grp-c">⚠</th>
+        <th class="grp-f">F3</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="var"><th>filtro solar</th><td>ND5</td><td>ND5</td><td>quitar</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>poner</td><td>ND5</td></tr>
+      <tr class="var"><th>shutterspeed</th><td>1/500→1/125</td><td>1/250</td><td>·</td><td>1/6400</td><td>1/3200</td><td>1/200 c.</td><td>1/3 c.</td><td>1/200 c.</td><td>1/3200</td><td>1/6400</td><td>·</td><td>1/125→1/30</td></tr>
+      <tr class="var"><th>capturemode</th><td>Single</td><td>Cont. Hi+</td><td>·</td><td>Cont. Hi+</td><td>Cont. Hi+</td><td>BRK C 1.0×9</td><td>BRK C 1.0×5</td><td>BRK C 1.0×9</td><td>Cont. Hi+</td><td>Cont. Hi+</td><td>·</td><td>Single</td></tr>
+      <tr class="var"><th>iso</th><td>200</td><td>200</td><td>→800</td><td>800</td><td>800</td><td>800</td><td>800</td><td>800</td><td>800</td><td>800</td><td>→200</td><td>200</td></tr>
+      <tr class="konst"><th>f-number</th><td>f/6.3</td><td>f/6.3</td><td>·</td><td>f/6.3</td><td>f/6.3</td><td>f/6.3</td><td>f/6.3</td><td>f/6.3</td><td>f/6.3</td><td>f/6.3</td><td>·</td><td>f/6.3</td></tr>
+      <tr class="konst"><th>zoom</th><td>600 mm</td><td>600 mm</td><td>·</td><td>600 mm</td><td>600 mm</td><td>600 mm</td><td>600 mm</td><td>600 mm</td><td>600 mm</td><td>600 mm</td><td>·</td><td>600 mm</td></tr>
+      <tr class="konst"><th>imagequality</th><td>RAW</td><td>RAW</td><td>·</td><td>RAW</td><td>RAW</td><td>RAW</td><td>RAW</td><td>RAW</td><td>RAW</td><td>RAW</td><td>·</td><td>RAW</td></tr>
+      <tr class="konst"><th>imagesize</th><td>Large</td><td>Large</td><td>·</td><td>Large</td><td>Large</td><td>Large</td><td>Large</td><td>Large</td><td>Large</td><td>Large</td><td>·</td><td>Large</td></tr>
+      <tr class="konst"><th>whitebalance</th><td>Daylight</td><td>Daylight</td><td>·</td><td>Daylight</td><td>Daylight</td><td>Daylight</td><td>Daylight</td><td>Daylight</td><td>Daylight</td><td>Daylight</td><td>·</td><td>Daylight</td></tr>
+      <tr class="konst"><th>focusmode</th><td>Manual</td><td>Manual</td><td>·</td><td>Manual</td><td>Manual</td><td>Manual</td><td>Manual</td><td>Manual</td><td>Manual</td><td>Manual</td><td>·</td><td>Manual</td></tr>
+      <tr class="konst"><th>focusarea</th><td>Wide</td><td>Wide</td><td>·</td><td>Wide</td><td>Wide</td><td>Wide</td><td>Wide</td><td>Wide</td><td>Wide</td><td>Wide</td><td>·</td><td>Wide</td></tr>
+      <tr class="konst"><th>dro</th><td>Off</td><td>Off</td><td>·</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>·</td><td>Off</td></tr>
+      <tr class="konst"><th>exposuremetermode</th><td>Multi</td><td>Multi</td><td>·</td><td>Multi</td><td>Multi</td><td>Multi</td><td>Multi</td><td>Multi</td><td>Multi</td><td>Multi</td><td>·</td><td>Multi</td></tr>
+      <tr class="konst"><th>aspectratio</th><td>3:2</td><td>3:2</td><td>·</td><td>3:2</td><td>3:2</td><td>3:2</td><td>3:2</td><td>3:2</td><td>3:2</td><td>3:2</td><td>·</td><td>3:2</td></tr>
+      <tr class="konst"><th>flashmode</th><td>n/a</td><td>n/a</td><td>·</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>·</td><td>n/a</td></tr>
+      <tr class="konst"><th>liveviewsettingeffect</th><td>Off</td><td>Off</td><td>·</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>·</td><td>Off</td></tr>
+      <tr class="konst"><th>capturetarget</th><td>Camera Only</td><td>Camera Only</td><td>·</td><td>Camera Only</td><td>Camera Only</td><td>Camera Only</td><td>Camera Only</td><td>Camera Only</td><td>Camera Only</td><td>Camera Only</td><td>·</td><td>Camera Only</td></tr>
+      <tr class="konst ro"><th>expprogram</th><td>M</td><td>M</td><td>·</td><td>M</td><td>M</td><td>M</td><td>M</td><td>M</td><td>M</td><td>M</td><td>·</td><td>M</td></tr>
+      <tr class="konst ro"><th>sensorcrop</th><td>Off</td><td>Off</td><td>·</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>Off</td><td>·</td><td>Off</td></tr>
+      <tr class="konst ro"><th>exposurecompensation</th><td>0</td><td>0</td><td>·</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>·</td><td>0</td></tr>
+      <tr class="konst ro"><th>colortemperature</th><td>n/a</td><td>n/a</td><td>·</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>n/a</td><td>·</td><td>n/a</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--magenta)"></i> cambia durante la sesión</span>
+    <span><i class="sw" style="background:var(--line)"></i> constante de principio a fin</span>
+    <span class="mono">c. = centro del bracketing</span>
+    <span class="mono">RO = solo lectura por PTP</span>
+  </div>
+  <div class="note">
+    <h3><code>flashmode</code> no se puede poner en <code>Off</code>, y da igual</h3>
+    <p>En modo <strong>M</strong> la cámara solo ofrece <code>Fill-flash</code>, <code>Rear Sync.</code> y <code>Wireless</code>: <code>Flash Off</code> no es seleccionable. Y no hace falta — la a7R&nbsp;III <strong>no tiene flash incorporado</strong>, así que con la zapata vacía el ajuste no controla nada. Déjalo donde esté.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="eyebrow">De dónde salen los números</p>
+    <h2>Cómo se calcularon las exposiciones</h2>
+  </div>
+  <p>Fórmula de Espenak, <code>t = f² / (ISO × 2^Q)</code>, donde <em>Q</em> es el brillo del objetivo: 11 para el anillo de diamante, 10 cromosfera, 9 protuberancias, 8–5 corona interna y media, 4–2 corona externa, 0–1 luz cenicienta.</p>
+  <p>Sobre ese resultado se aplica una corrección de <strong>+3 pasos por extinción atmosférica</strong>. Con el Sol a 5° la luz atraviesa unas diez masas de aire, lo que apaga la escena entre 2 y 3 magnitudes. Es la diferencia más importante entre este eclipse y una tabla de exposición estándar, y también la más incierta: si el aire está muy limpio la corrección real puede ser +2, y con calima +4.</p>
+  <div class="note">
+    <h3>Por eso hay que ensayar</h3>
+    <p>Los valores de esta tabla son un punto de partida calculado, no una medición. Fotografía el Sol bajo, a la misma altura y con el mismo filtro, uno de estos días antes del 12: eso te calibra la extinción real de tu cielo y convierte estos números en tuyos.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <p class="eyebrow">Antes de salir de casa</p>
+    <h2>Lo que hay que dejar fijado</h2>
+  </div>
+  <ul>
+    <li><strong>Recorte APS-C en <code>Off</code>.</strong> Ahora mismo la cámara está en APS-C y entrega 18&nbsp;MP en vez de 42, además de recortar la corona externa. A 600&nbsp;mm en fotograma completo la corona cabe hasta unos 4 radios solares.</li>
+    <li><strong>Enfoque al infinito, verificado con la lupa, y anillo inmovilizado con cinta.</strong> El control remoto de enfoque no puede leer ni verificar la posición, así que si se mueve no te enteras hasta ver las fotos.</li>
+    <li><strong>Balance de blancos fijo en Daylight, nunca automático.</strong> El automático variaría entre fotogramas y arruinaría la composición HDR.</li>
+    <li><strong>Live View Setting Effect en <code>Off</code>,</strong> o durante la totalidad la pantalla se te queda negra con las exposiciones cortas y no podrás encuadrar.</li>
+    <li><strong>Tarjeta vacía y formateada en la cámara,</strong> con margen para varios miles de fotogramas: solo T1 y T7 pueden pasar de 150.</li>
+    <li><strong>Batería llena y de repuesto.</strong> Las ráfagas y el live view continuo consumen rápido.</li>
+    <li><strong>Reloj de la cámara sincronizado con UTC,</strong> para poder correlacionar cada fotograma con la fase real después.</li>
+  </ul>
+</section>
+
+<footer>
+  Horas en UTC · Teruel está en CEST (UTC+2): la totalidad es a las 20:30 hora local.<br>
+  Los tiempos de contacto exactos dependen de las coordenadas finales de observación y hay que recalcularlos para el punto elegido.
+</footer>
+
+</div>
