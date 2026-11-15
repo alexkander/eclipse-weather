@@ -1,8 +1,11 @@
-import { ALL_VARIABLE_KEYS, HOURS_PER_DAY, PLACE_KINDS, type PlaceKind } from '../config';
-import { forecasts, provinces } from '../store/repository';
+import type { Geometry } from 'geojson';
+import { ALL_VARIABLE_KEYS, COLOR_VARIABLES, HOURS_PER_DAY, PLACE_KINDS, type PlaceKind } from '../config';
+import { eclipseById } from '../eclipses/data';
+import { randomId } from '../id';
+import { forecasts, pins, places, provinces, sessions } from '../store/repository';
 import { isIsoDay } from '../time';
-import { placeIdFor, type ForecastPlace, type ForecastRecord, type Series } from '../types';
-import { EXPORT_FORMAT, EXPORT_VERSION, type DayExport, type ExportedPlace, type ExportedProvince } from './format';
+import { placeIdFor, type ForecastPlace, type ForecastRecord, type Pin, type Place, type Series, type Session } from '../types';
+import { BACKUP_FORMAT, BACKUP_VERSION, DAY_FORMAT, DAY_VERSION } from './format';
 
 export class ImportError extends Error {
   constructor(message: string) {
@@ -11,16 +14,68 @@ export class ImportError extends Error {
   }
 }
 
-export interface ImportSummary {
-  day: string;
-  provinceNames: string[];
-  placeCount: number;
+export interface ImportedProvince {
+  osmId: number;
+  name: string;
+  outline: Geometry | null;
+  places: Place[] | null;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export interface ParsedFile {
+  fileName: string;
+  kind: 'day v1' | 'backup v2';
+  provinces: ImportedProvince[];
+  forecasts: ForecastRecord[];
+  pins: Pin[];
+  session: ParsedSession | null;
+}
+
+export interface ParsedSession {
+  name: string;
+  rangeFrom: string;
+  rangeTo: string;
+  provinceId: number | null;
+  neighborIds: number[];
+  variable: string;
+  eclipseId: string | null;
+}
+
+export interface FileFailure {
+  fileName: string;
+  message: string;
+}
+
+export interface ImportPlan {
+  files: ParsedFile[];
+  failures: FileFailure[];
+  provinces: ImportedProvince[];
+  forecasts: ForecastRecord[];
+  pins: Pin[];
+  dayCount: number;
+  conflictingForecasts: ForecastRecord[];
+  conflictingPins: { incoming: Pin; existing: Pin }[];
+}
+
+export interface ImportCounts {
+  added: number;
+  overwritten: number;
+  skipped: number;
+}
+
+export interface ImportResult {
+  forecasts: ImportCounts;
+  pins: ImportCounts;
+  days: string[];
+}
+
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new ImportError(message);
@@ -28,7 +83,7 @@ function assert(condition: unknown, message: string): asserts condition {
 
 function readSeries(raw: unknown, where: string): Series {
   assert(raw === undefined || isObject(raw), `${where}: "series" must be an object`);
-  const source = (raw ?? {}) as Record<string, unknown>;
+  const source = (raw ?? {}) as Json;
   return Object.fromEntries(
     ALL_VARIABLE_KEYS.map((key) => {
       const values = source[key];
@@ -42,81 +97,327 @@ function readSeries(raw: unknown, where: string): Series {
   ) as Series;
 }
 
-function readPlace(raw: unknown, where: string): ForecastPlace {
+function readPlace(raw: unknown, where: string): Place {
   assert(isObject(raw), `${where}: place must be an object`);
-  const place = raw as Partial<ExportedPlace>;
-  assert(typeof place.name === 'string' && place.name, `${where}: "name" is required`);
-  assert(isFiniteNumber(place.lat) && isFiniteNumber(place.lon), `${where}: "lat" and "lon" are required`);
-  assert(typeof place.kind === 'string' && place.kind in PLACE_KINDS, `${where}: unknown "kind" ${place.kind}`);
-  const osmNodeId = isFiniteNumber(place.osmNodeId) ? place.osmNodeId : null;
+  assert(isNonEmptyString(raw.name), `${where}: "name" is required`);
+  assert(isFiniteNumber(raw.lat) && isFiniteNumber(raw.lon), `${where}: "lat" and "lon" are required`);
+  assert(typeof raw.kind === 'string' && raw.kind in PLACE_KINDS, `${where}: unknown "kind" ${String(raw.kind)}`);
+  const osmNodeId = isFiniteNumber(raw.osmNodeId) ? raw.osmNodeId : null;
   return {
-    id: placeIdFor(osmNodeId, place.lat, place.lon),
+    id: placeIdFor(osmNodeId, raw.lat, raw.lon),
     osmNodeId,
-    name: place.name,
-    lat: place.lat,
-    lon: place.lon,
-    kind: place.kind as PlaceKind,
-    population: isFiniteNumber(place.population) ? place.population : null,
-    elevation: isFiniteNumber(place.elevation) ? Math.round(place.elevation) : null,
-    series: readSeries(place.series, `${where} (${place.name})`),
+    name: raw.name,
+    lat: raw.lat,
+    lon: raw.lon,
+    kind: raw.kind as PlaceKind,
+    population: isFiniteNumber(raw.population) ? raw.population : null,
   };
 }
 
-function readProvince(raw: unknown, day: string, index: number): { record: ForecastRecord; outline: ExportedProvince['outline'] } {
-  const where = `provinces[${index}]`;
-  assert(isObject(raw), `${where} must be an object`);
-  const province = raw as Partial<ExportedProvince>;
-  assert(isFiniteNumber(province.osmRelationId), `${where}: "osmRelationId" is required`);
-  assert(typeof province.name === 'string' && province.name, `${where}: "name" is required`);
-  assert(Array.isArray(province.places), `${where}: "places" must be an array`);
-  const source: Record<string, unknown> = isObject(province.source) ? province.source : {};
-  const places = province.places.map((place, placeIndex) => readPlace(place, `${where}.places[${placeIndex}]`));
-  const outline = isObject(province.outline) && typeof province.outline.type === 'string' ? province.outline : null;
+function readForecastPlace(raw: unknown, where: string): ForecastPlace {
+  const place = readPlace(raw, where);
+  const source = raw as Json;
   return {
-    outline,
-    record: {
-      day,
-      provinceId: province.osmRelationId,
-      provinceName: province.name,
-      source: {
-        provider: typeof source.provider === 'string' ? source.provider : 'unknown',
-        model: typeof source.model === 'string' ? source.model : 'unknown',
-        fetchedAt: typeof source.fetchedAt === 'string' ? source.fetchedAt : '',
-      },
-      places,
-    },
+    ...place,
+    elevation: isFiniteNumber(source.elevation) ? Math.round(source.elevation) : null,
+    series: readSeries(source.series, `${where} (${place.name})`),
   };
 }
 
-export function parseDayExport(text: string): { day: string; provinces: ReturnType<typeof readProvince>[] } {
+function readSource(raw: unknown): ForecastRecord['source'] {
+  const source = isObject(raw) ? raw : {};
+  return {
+    provider: typeof source.provider === 'string' ? source.provider : 'unknown',
+    model: typeof source.model === 'string' ? source.model : 'unknown',
+    fetchedAt: typeof source.fetchedAt === 'string' ? source.fetchedAt : '',
+  };
+}
+
+function readOutline(raw: unknown): Geometry | null {
+  return isObject(raw) && typeof raw.type === 'string' ? (raw as unknown as Geometry) : null;
+}
+
+function readForecastPlaces(raw: unknown, where: string): ForecastPlace[] {
+  assert(Array.isArray(raw), `${where}: "places" must be an array`);
+  return raw.map((place, index) => readForecastPlace(place, `${where}.places[${index}]`));
+}
+
+function parseDayV1(data: Json, fileName: string): ParsedFile {
+  assert(isIsoDay(data.day), '"day" must be a YYYY-MM-DD date');
+  assert(Array.isArray(data.provinces) && data.provinces.length > 0, '"provinces" must be a non-empty array');
+  const day = data.day;
+  const parsedProvinces: ImportedProvince[] = [];
+  const records: ForecastRecord[] = [];
+  data.provinces.forEach((raw, index) => {
+    const where = `provinces[${index}]`;
+    assert(isObject(raw), `${where} must be an object`);
+    assert(isFiniteNumber(raw.osmRelationId), `${where}: "osmRelationId" is required`);
+    assert(isNonEmptyString(raw.name), `${where}: "name" is required`);
+    parsedProvinces.push({ osmId: raw.osmRelationId, name: raw.name, outline: readOutline(raw.outline), places: null });
+    records.push({
+      day,
+      provinceId: raw.osmRelationId,
+      provinceName: raw.name,
+      source: readSource(raw.source),
+      places: readForecastPlaces(raw.places, where),
+    });
+  });
+  return { fileName, kind: 'day v1', provinces: parsedProvinces, forecasts: records, pins: [], session: null };
+}
+
+function readPin(raw: unknown, where: string): Pin {
+  assert(isObject(raw), `${where} must be an object`);
+  assert(isNonEmptyString(raw.id), `${where}: "id" is required`);
+  assert(isFiniteNumber(raw.lat) && isFiniteNumber(raw.lon), `${where}: "lat" and "lon" are required`);
+  assert(raw.line === undefined || typeof raw.line === 'boolean', `${where}: "line" must be true or false`);
+  const line = typeof raw.line === 'boolean' ? raw.line : raw.eclipseId !== null && raw.eclipseId !== undefined;
+  const pin: Pin = {
+    id: raw.id,
+    kind: raw.kind === 'place' ? 'place' : 'map',
+    line,
+    lat: raw.lat,
+    lon: raw.lon,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+  if (isNonEmptyString(raw.name)) pin.name = raw.name;
+  if (pin.kind === 'place' && isFiniteNumber(raw.osmNodeId)) pin.osmNodeId = raw.osmNodeId;
+  return pin;
+}
+
+function readSession(raw: Json, fileName: string, records: ForecastRecord[]): ParsedSession {
+  const range = isObject(raw.range) ? raw.range : {};
+  const days = records.map((record) => record.day).sort();
+  const rangeFrom = isIsoDay(range.from) ? range.from : days[0];
+  const rangeTo = isIsoDay(range.to) ? range.to : days.at(-1);
+  assert(rangeFrom && rangeTo && rangeFrom <= rangeTo, '"session.range" must be a valid range of UTC days');
+  assert(
+    raw.neighborIds === undefined || (Array.isArray(raw.neighborIds) && raw.neighborIds.every(isFiniteNumber)),
+    '"session.neighborIds" must be an array of numbers',
+  );
+  const variable = COLOR_VARIABLES.find((candidate) => candidate.key === raw.variable)?.key ?? COLOR_VARIABLES[0].key;
+  return {
+    name: isNonEmptyString(raw.name) ? raw.name : fileName.replace(/\.json$/i, ''),
+    rangeFrom,
+    rangeTo,
+    provinceId: isFiniteNumber(raw.provinceId) ? raw.provinceId : null,
+    neighborIds: (raw.neighborIds as number[] | undefined) ?? [],
+    variable,
+    eclipseId: typeof raw.eclipseId === 'string' && eclipseById(raw.eclipseId) ? raw.eclipseId : null,
+  };
+}
+
+function parseBackupV2(data: Json, fileName: string): ParsedFile {
+  assert(Array.isArray(data.provinces), '"provinces" must be an array');
+  assert(Array.isArray(data.days), '"days" must be an array');
+  assert(Array.isArray(data.pins), '"pins" must be an array');
+  const parsedProvinces = data.provinces.map((raw, index): ImportedProvince => {
+    const where = `provinces[${index}]`;
+    assert(isObject(raw), `${where} must be an object`);
+    assert(isFiniteNumber(raw.osmRelationId), `${where}: "osmRelationId" is required`);
+    assert(isNonEmptyString(raw.name), `${where}: "name" is required`);
+    const rawPlaces = raw.places;
+    assert(rawPlaces === null || rawPlaces === undefined || Array.isArray(rawPlaces), `${where}: "places" must be an array or null`);
+    return {
+      osmId: raw.osmRelationId,
+      name: raw.name,
+      outline: readOutline(raw.outline),
+      places: Array.isArray(rawPlaces)
+        ? rawPlaces.map((place, placeIndex) => readPlace(place, `${where}.places[${placeIndex}]`))
+        : null,
+    };
+  });
+  const names = new Map(parsedProvinces.map((province) => [province.osmId, province.name]));
+  const records = data.days.flatMap((rawDay, dayIndex): ForecastRecord[] => {
+    const where = `days[${dayIndex}]`;
+    assert(isObject(rawDay), `${where} must be an object`);
+    assert(isIsoDay(rawDay.day), `${where}: "day" must be a YYYY-MM-DD date`);
+    assert(Array.isArray(rawDay.provinces), `${where}: "provinces" must be an array`);
+    const day = rawDay.day;
+    return rawDay.provinces.map((raw, index) => {
+      const provinceWhere = `${where}.provinces[${index}]`;
+      assert(isObject(raw), `${provinceWhere} must be an object`);
+      assert(isFiniteNumber(raw.osmRelationId), `${provinceWhere}: "osmRelationId" is required`);
+      const name = names.get(raw.osmRelationId);
+      assert(name, `${provinceWhere}: province ${raw.osmRelationId} is missing from "provinces"`);
+      return {
+        day,
+        provinceId: raw.osmRelationId,
+        provinceName: name,
+        source: readSource(raw.source),
+        places: readForecastPlaces(raw.places, provinceWhere),
+      };
+    });
+  });
+  const parsedPins = data.pins.map((raw, index) => readPin(raw, `pins[${index}]`));
+  assert(data.session === undefined || isObject(data.session), '"session" must be an object when present');
+  const session = isObject(data.session) ? readSession(data.session, fileName, records) : null;
+  return { fileName, kind: 'backup v2', provinces: parsedProvinces, forecasts: records, pins: parsedPins, session };
+}
+
+export function parseImportText(text: string, fileName: string): ParsedFile {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new ImportError('The file is not valid JSON');
+    throw new ImportError('not valid JSON');
   }
-  assert(isObject(data), 'The file must contain a JSON object');
-  const parsed = data as Partial<DayExport>;
-  assert(parsed.format === EXPORT_FORMAT, `Unknown format "${String(parsed.format)}" (expected "${EXPORT_FORMAT}")`);
-  assert(parsed.version === EXPORT_VERSION, `Unsupported version ${String(parsed.version)} (expected ${EXPORT_VERSION})`);
-  assert(isIsoDay(parsed.day), '"day" must be a YYYY-MM-DD date');
-  assert(Array.isArray(parsed.provinces) && parsed.provinces.length > 0, '"provinces" must be a non-empty array');
-  const day = parsed.day;
-  return { day, provinces: parsed.provinces.map((province, index) => readProvince(province, day, index)) };
+  assert(isObject(data), 'the file must contain a JSON object');
+  if (data.format === DAY_FORMAT) {
+    assert(data.version === DAY_VERSION, `unsupported day file version ${String(data.version)}`);
+    return parseDayV1(data, fileName);
+  }
+  if (data.format === BACKUP_FORMAT) {
+    assert(data.version === BACKUP_VERSION, `unsupported backup version ${String(data.version)}`);
+    return parseBackupV2(data, fileName);
+  }
+  throw new ImportError(`unknown format "${String(data.format)}"`);
 }
 
-export async function importDayFile(file: File): Promise<ImportSummary> {
-  const { day, provinces: imported } = parseDayExport(await file.text());
-  for (const { record, outline } of imported) {
-    const existing = await provinces.get(record.provinceId);
-    await provinces.update(record.provinceId, existing?.name ?? record.provinceName, {
-      outline: outline ?? existing?.outline,
+function mergeProvinces(files: ParsedFile[]): ImportedProvince[] {
+  const merged = new Map<number, ImportedProvince>();
+  for (const province of files.flatMap((file) => file.provinces)) {
+    const previous = merged.get(province.osmId);
+    merged.set(province.osmId, {
+      osmId: province.osmId,
+      name: province.name,
+      outline: province.outline ?? previous?.outline ?? null,
+      places: province.places ?? previous?.places ?? null,
     });
+  }
+  return [...merged.values()];
+}
+
+const sameSpot = (a: Pin, b: Pin) => a.lat === b.lat && a.lon === b.lon;
+
+export async function planImport(files: File[]): Promise<ImportPlan> {
+  const parsed: ParsedFile[] = [];
+  const failures: FileFailure[] = [];
+  for (const file of files) {
+    try {
+      parsed.push(parseImportText(await file.text(), file.name));
+    } catch (error) {
+      failures.push({ fileName: file.name, message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return planParsed(parsed, failures);
+}
+
+export async function planParsed(parsed: ParsedFile[], failures: FileFailure[] = []): Promise<ImportPlan> {
+
+  const forecastByKey = new Map<string, ForecastRecord>();
+  parsed.flatMap((file) => file.forecasts).forEach((record) => forecastByKey.set(`${record.day}|${record.provinceId}`, record));
+  const incomingForecasts = [...forecastByKey.values()].sort(
+    (a, b) => a.day.localeCompare(b.day) || a.provinceName.localeCompare(b.provinceName, 'es'),
+  );
+
+  const pinById = new Map<string, Pin>();
+  parsed.flatMap((file) => file.pins).forEach((pin) => pinById.set(pin.id, pin));
+  const incomingPins = [...pinById.values()];
+
+  const savedKeys = await forecasts.savedProvinceIdsByDay();
+  const conflictingForecasts = incomingForecasts.filter((record) =>
+    savedKeys.get(record.day)?.includes(record.provinceId),
+  );
+  const existingPins = await pins.all();
+  const conflictingPins = incomingPins.flatMap((incoming) => {
+    const existing = existingPins.find((pin) => pin.id === incoming.id) ?? existingPins.find((pin) => sameSpot(pin, incoming));
+    return existing ? [{ incoming, existing }] : [];
+  });
+
+  return {
+    files: parsed,
+    failures,
+    provinces: mergeProvinces(parsed),
+    forecasts: incomingForecasts,
+    pins: incomingPins,
+    dayCount: new Set(incomingForecasts.map((record) => record.day)).size,
+    conflictingForecasts,
+    conflictingPins,
+  };
+}
+
+async function applyProvinces(plan: ImportPlan, overwrite: boolean): Promise<void> {
+  for (const incoming of plan.provinces) {
+    const existing = await provinces.get(incoming.osmId);
+    const keepOutline = existing?.outline && !(overwrite && incoming.outline);
+    await provinces.update(incoming.osmId, existing?.name ?? incoming.name, {
+      outline: keepOutline ? existing.outline : (incoming.outline ?? existing?.outline),
+    });
+    if (incoming.places && incoming.places.length) {
+      const storedPlaces = await places.get(incoming.osmId);
+      if (!storedPlaces || overwrite) {
+        await places.save({ provinceId: incoming.osmId, fetchedAt: new Date().toISOString(), places: incoming.places });
+      }
+    }
+  }
+}
+
+export async function applyImport(plan: ImportPlan, overwrite: boolean): Promise<ImportResult> {
+  await applyProvinces(plan, overwrite);
+
+  const forecastCounts: ImportCounts = { added: 0, overwritten: 0, skipped: 0 };
+  const conflicting = new Set(plan.conflictingForecasts);
+  for (const record of plan.forecasts) {
+    if (conflicting.has(record)) {
+      if (!overwrite) {
+        forecastCounts.skipped++;
+        continue;
+      }
+      forecastCounts.overwritten++;
+    } else {
+      forecastCounts.added++;
+    }
     await forecasts.save(record);
   }
-  return {
-    day,
-    provinceNames: imported.map(({ record }) => record.provinceName),
-    placeCount: imported.reduce((sum, { record }) => sum + record.places.length, 0),
+
+  const pinCounts: ImportCounts = { added: 0, overwritten: 0, skipped: 0 };
+  const pinConflicts = new Map(plan.conflictingPins.map((conflict) => [conflict.incoming, conflict.existing]));
+  for (const pin of plan.pins) {
+    const existing = pinConflicts.get(pin);
+    if (existing) {
+      if (!overwrite) {
+        pinCounts.skipped++;
+        continue;
+      }
+      if (existing.id !== pin.id) await pins.remove(existing.id);
+      pinCounts.overwritten++;
+    } else {
+      pinCounts.added++;
+    }
+    await pins.save(pin);
+  }
+
+  const days = [...new Set(plan.forecasts.filter((record) => overwrite || !conflicting.has(record)).map((record) => record.day))];
+  return { forecasts: forecastCounts, pins: pinCounts, days: days.sort() };
+}
+
+export interface NewSessionResult {
+  session: Session;
+  result: ImportResult;
+}
+
+export async function importAsNewSession(file: ParsedFile, overwrite: boolean): Promise<NewSessionResult> {
+  if (!file.session) throw new ImportError(`${file.fileName} has no "session" block`);
+  const plan = await planParsed([{ ...file, pins: [] }]);
+  const result = await applyImport(plan, overwrite);
+  const now = new Date().toISOString();
+  const spec = file.session;
+  const eclipseDay = spec.eclipseId && spec.eclipseId >= spec.rangeFrom && spec.eclipseId <= spec.rangeTo ? spec.eclipseId : null;
+  const session: Session = {
+    id: randomId(),
+    name: spec.name,
+    rangeFrom: spec.rangeFrom,
+    rangeTo: spec.rangeTo,
+    provinceId: spec.provinceId,
+    neighborIds: spec.neighborIds,
+    variable: spec.variable,
+    eclipseId: spec.eclipseId,
+    day: eclipseDay ?? spec.rangeFrom,
+    hour: 12,
+    pins: file.pins,
+    createdAt: now,
+    updatedAt: now,
   };
+  await sessions.save(session);
+  return { session, result: { ...result, pins: { added: file.pins.length, overwritten: 0, skipped: 0 } } };
 }

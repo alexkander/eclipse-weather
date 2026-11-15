@@ -1,4 +1,4 @@
-import type { ForecastRecord, Pin, PlacesRecord, ProvinceRecord } from '../types';
+import { normalizePin, type ForecastRecord, type Pin, type PlacesRecord, type ProvinceRecord, type Session } from '../types';
 import {
   FORECAST_DAY_INDEX,
   STORES,
@@ -9,6 +9,7 @@ import {
   getOne,
   putMany,
   putOne,
+  replaceAll,
 } from './db';
 
 export const provinces = {
@@ -39,6 +40,8 @@ export const places = {
 export const forecasts = {
   get: (day: string, provinceId: number) => getOne<ForecastRecord>(STORES.forecasts, [day, provinceId]),
   forDay: (day: string) => getAllByIndex<ForecastRecord>(STORES.forecasts, FORECAST_DAY_INDEX, day),
+  inRange: (from: string, to: string) =>
+    getAllByIndex<ForecastRecord>(STORES.forecasts, FORECAST_DAY_INDEX, IDBKeyRange.bound(from, to)),
   save: (record: ForecastRecord) => putOne(STORES.forecasts, record),
 
   async savedProvinceIdsByDay(): Promise<Map<string, number[]>> {
@@ -52,16 +55,35 @@ export const forecasts = {
 };
 
 export const pins = {
-  all: async () => (await getAll<Pin>(STORES.pins)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  all: async () => (await getAll<Pin>(STORES.pins)).map(normalizePin).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
   save: (pin: Pin) => putOne(STORES.pins, pin),
   remove: (id: string) => deleteOne(STORES.pins, id),
+  replaceAll: (list: Pin[]) => replaceAll(STORES.pins, list),
+};
+
+const normalizeSession = (session: Session): Session => ({ ...session, pins: session.pins.map(normalizePin) });
+
+export const sessions = {
+  all: async () => (await getAll<Session>(STORES.sessions)).map(normalizeSession),
+  get: async (id: string) => {
+    const session = await getOne<Session>(STORES.sessions, id);
+    return session && normalizeSession(session);
+  },
+  save: (session: Session) => putOne(STORES.sessions, session),
+  remove: (id: string) => deleteOne(STORES.sessions, id),
 };
 
 export interface Settings {
+  activeSessionId: string | null;
+  seededSessions: string[];
+  sessionName: string | null;
   provinceId: number | null;
   neighborIds: number[];
   day: string | null;
   hour: number;
+  rangeFrom: string | null;
+  rangeTo: string | null;
+  sidebarTab: 'provinces' | 'places';
   variable: string;
   eclipseId: string | null;
   showOutlines: boolean;
@@ -69,10 +91,16 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  activeSessionId: null,
+  seededSessions: [],
+  sessionName: null,
   provinceId: null,
   neighborIds: [],
   day: null,
   hour: 12,
+  rangeFrom: null,
+  rangeTo: null,
+  sidebarTab: 'provinces',
   variable: 'cloud_cover',
   eclipseId: null,
   showOutlines: true,
@@ -87,3 +115,13 @@ export const settings = {
   },
   save: (value: Settings) => putOne(STORES.settings, value, SETTINGS_KEY),
 };
+
+const hasLegacyEclipse = (pin: Pin) => 'eclipseId' in pin || typeof pin.line !== 'boolean';
+
+export async function migrateLegacyPins(): Promise<void> {
+  const storedPins = await getAll<Pin>(STORES.pins);
+  if (storedPins.some(hasLegacyEclipse)) await replaceAll(STORES.pins, storedPins.map(normalizePin));
+  const storedSessions = await getAll<Session>(STORES.sessions);
+  const legacy = storedSessions.filter((session) => session.pins.some(hasLegacyEclipse));
+  if (legacy.length) await putMany(STORES.sessions, legacy.map(normalizeSession));
+}

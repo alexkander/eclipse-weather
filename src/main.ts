@@ -1,11 +1,19 @@
 import './style.css';
 import { App } from './ui/app';
 
-App.start().catch((error: unknown) => {
+function showFatal(message: string): void {
   const status = document.getElementById('status');
-  if (status) {
-    status.textContent = `The app failed to start: ${error instanceof Error ? error.message : String(error)}`;
-    status.className = 'status error';
-  }
+  if (!status) return;
+  status.textContent = message;
+  status.className = 'status error';
+}
+
+addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason;
+  showFatal(`Something went wrong: ${reason instanceof Error ? reason.message : String(reason)}`);
+});
+
+App.start().catch((error: unknown) => {
+  showFatal(`The app failed to start: ${error instanceof Error ? error.message : String(error)}`);
   throw error;
 });

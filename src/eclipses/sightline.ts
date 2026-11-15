@@ -16,7 +16,8 @@ export interface DistanceTick {
 
 export interface SightLine {
   maximum: LocalMaximum;
-  halfLengthKm: number;
+  towardsSunKm: number;
+  awayFromSunKm: number;
   towardsSun: LatLon[];
   awayFromSun: LatLon[];
   ticksTowardsSun: DistanceTick[];
@@ -61,15 +62,16 @@ function ticks(latDeg: number, lonDeg: number, azimuthDeg: number, km: number): 
 
 export function sightLine(eclipse: Eclipse, latDeg: number, lonDeg: number): SightLine {
   const maximum = localMaximum(eclipse, latDeg, lonDeg);
-  const km = eclipse.sightLineHalfLengthKm;
+  const { towardsSunKm, awayFromSunKm } = eclipse;
   const forward = maximum.sunAzimuthDeg;
   const backward = (forward + 180) % 360;
   return {
     maximum,
-    halfLengthKm: km,
-    towardsSun: geodesic(latDeg, lonDeg, forward, km),
-    awayFromSun: geodesic(latDeg, lonDeg, backward, km),
-    ticksTowardsSun: ticks(latDeg, lonDeg, forward, km),
-    ticksAwayFromSun: ticks(latDeg, lonDeg, backward, km),
+    towardsSunKm,
+    awayFromSunKm,
+    towardsSun: geodesic(latDeg, lonDeg, forward, towardsSunKm),
+    awayFromSun: geodesic(latDeg, lonDeg, backward, awayFromSunKm),
+    ticksTowardsSun: ticks(latDeg, lonDeg, forward, towardsSunKm),
+    ticksAwayFromSun: ticks(latDeg, lonDeg, backward, awayFromSunKm),
   };
 }

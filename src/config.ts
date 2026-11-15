@@ -67,6 +67,13 @@ export const FETCHED_PLACE_KINDS: PlaceKind[] = ['city', 'town', 'village'];
 
 export const HOURS_PER_DAY = 24;
 
+export const SEED_SESSIONS = [{ id: 'eclipse-2026-08-12', file: 'seed/eclipse-2026-08-12.json' }];
+
+export const RANGE = {
+  defaultDays: 3,
+  maxDays: 180,
+};
+
 export const OPEN_METEO = {
   url: 'https://api.open-meteo.com/v1/forecast',
   provider: 'open-meteo',

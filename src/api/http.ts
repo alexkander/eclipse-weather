@@ -16,24 +16,59 @@ export class TimeoutError extends Error {
   }
 }
 
-export async function fetchText(url: string, init: RequestInit = {}, timeoutMs = 120000): Promise<string> {
+export class CancelledError extends Error {
+  constructor() {
+    super('Cancelled');
+    this.name = 'CancelledError';
+  }
+}
+
+export function throwIfCancelled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new CancelledError();
+}
+
+export async function fetchText(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 120000,
+  cancel?: AbortSignal,
+): Promise<string> {
+  throwIfCancelled(cancel);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onCancel = () => controller.abort();
+  cancel?.addEventListener('abort', onCancel);
   try {
     const response = await fetch(url, { ...init, signal: controller.signal });
     const body = await response.text();
     if (!response.ok) throw new HttpError(response.status, body, url);
     return body;
   } catch (error) {
+    throwIfCancelled(cancel);
     if (controller.signal.aborted) throw new TimeoutError(url, timeoutMs);
     throw error;
   } finally {
     clearTimeout(timer);
+    cancel?.removeEventListener('abort', onCancel);
   }
 }
 
-export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export function sleep(ms: number, cancel?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (cancel?.aborted) {
+      reject(new CancelledError());
+      return;
+    }
+    const onCancel = () => {
+      clearTimeout(timer);
+      reject(new CancelledError());
+    };
+    const timer = setTimeout(() => {
+      cancel?.removeEventListener('abort', onCancel);
+      resolve();
+    }, ms);
+    cancel?.addEventListener('abort', onCancel, { once: true });
+  });
 }
 
 export function describeError(error: unknown): string {
@@ -42,4 +77,4 @@ export function describeError(error: unknown): string {
   return String(error);
 }
 
-export type ProgressReporter = (message: string) => void;
+export type ProgressReporter = (message: string, waitMs?: number) => void;

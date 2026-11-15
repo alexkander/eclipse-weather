@@ -15,7 +15,7 @@ export function compassPoint(degrees: number): string {
   return points[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
 
-function windText(place: ForecastPlace, hour: number): string {
+export function windText(place: ForecastPlace, hour: number): string {
   const speed = place.series.wind_speed_10m?.[hour];
   const direction = place.series.wind_direction_10m?.[hour];
   if (speed === null || speed === undefined) return '—';

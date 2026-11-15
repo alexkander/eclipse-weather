@@ -1,6 +1,6 @@
 import type { Geometry } from 'geojson';
 import { NOMINATIM } from '../config';
-import { describeError, fetchText, sleep, type ProgressReporter } from './http';
+import { CancelledError, describeError, fetchText, sleep, type ProgressReporter } from './http';
 
 interface NominatimResult {
   osm_type: string;
@@ -10,9 +10,9 @@ interface NominatimResult {
 
 let lastRequestAt = 0;
 
-async function throttled<T>(request: () => Promise<T>): Promise<T> {
+async function throttled<T>(request: () => Promise<T>, cancel?: AbortSignal): Promise<T> {
   const waitMs = lastRequestAt + NOMINATIM.minIntervalMs - Date.now();
-  if (waitMs > 0) await sleep(waitMs);
+  if (waitMs > 0) await sleep(waitMs, cancel);
   try {
     return await request();
   } finally {
@@ -23,6 +23,7 @@ async function throttled<T>(request: () => Promise<T>): Promise<T> {
 export async function fetchProvinceOutline(
   provinceId: number,
   report: ProgressReporter,
+  cancel?: AbortSignal,
 ): Promise<Geometry | null> {
   const params = new URLSearchParams({
     osm_ids: `R${provinceId}`,
@@ -30,13 +31,14 @@ export async function fetchProvinceOutline(
     polygon_geojson: '1',
     polygon_threshold: String(NOMINATIM.polygonThreshold),
   });
-  report('Nominatim: fetching province outline…');
+  report('province outline (Nominatim)…');
   try {
-    const text = await throttled(() => fetchText(`${NOMINATIM.lookupUrl}?${params}`, {}, 60000));
+    const text = await throttled(() => fetchText(`${NOMINATIM.lookupUrl}?${params}`, {}, 60000, cancel), cancel);
     const results = JSON.parse(text) as NominatimResult[];
     const match = results.find((result) => result.osm_type === 'relation' && result.osm_id === provinceId);
     return match?.geojson ?? null;
   } catch (error) {
+    if (error instanceof CancelledError) throw error;
     throw new Error(`Nominatim failed: ${describeError(error)}`);
   }
 }

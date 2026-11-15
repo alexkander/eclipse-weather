@@ -1,10 +1,11 @@
 import { ALL_VARIABLE_KEYS, HOURS_PER_DAY, OPEN_METEO, type VariableKey } from '../config';
+import { daysBetween } from '../time';
 import type { Series } from '../types';
-import { HttpError, fetchText, sleep, type ProgressReporter } from './http';
+import { CancelledError, HttpError, fetchText, sleep, type ProgressReporter } from './http';
 
 export interface PointForecast {
   elevation: number | null;
-  series: Series;
+  seriesByDay: Map<string, Series>;
 }
 
 interface OpenMeteoLocation {
@@ -14,44 +15,52 @@ interface OpenMeteoLocation {
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
-export async function fetchDayForecast(
+export async function fetchForecast(
   points: { lat: number; lon: number }[],
-  day: string,
+  firstDay: string,
+  lastDay: string,
   report: ProgressReporter,
+  cancel?: AbortSignal,
 ): Promise<PointForecast[]> {
   const forecasts: PointForecast[] = [];
+  const batchCount = Math.ceil(points.length / OPEN_METEO.batchSize);
   for (let start = 0; start < points.length; start += OPEN_METEO.batchSize) {
     const batch = points.slice(start, start + OPEN_METEO.batchSize);
-    report(`Open-Meteo: places ${start + 1}–${start + batch.length} of ${points.length}`);
-    const body = await getWithRetry(batchUrl(batch, day), report);
+    const batchNumber = start / OPEN_METEO.batchSize + 1;
+    report(`forecast batch ${batchNumber}/${batchCount} (Open-Meteo, ${points.length} places)…`);
+    const body = await getWithRetry(batchUrl(batch, firstDay, lastDay), report, cancel);
     const locations: OpenMeteoLocation[] = Array.isArray(body) ? body : [body];
     if (locations.length !== batch.length) {
       throw new Error(`Open-Meteo answered ${locations.length} locations for ${batch.length} requested`);
     }
-    forecasts.push(...locations.map(toPointForecast));
-    if (start + OPEN_METEO.batchSize < points.length) await sleep(OPEN_METEO.batchPauseMs);
+    forecasts.push(...locations.map((location) => toPointForecast(location, firstDay, lastDay)));
+    if (start + OPEN_METEO.batchSize < points.length) {
+      report(`pause between batches (Open-Meteo rate limit)…`, OPEN_METEO.batchPauseMs);
+      await sleep(OPEN_METEO.batchPauseMs, cancel);
+    }
   }
   return forecasts;
 }
 
-function batchUrl(batch: { lat: number; lon: number }[], day: string): string {
+function batchUrl(batch: { lat: number; lon: number }[], firstDay: string, lastDay: string): string {
   const params = new URLSearchParams({
     latitude: batch.map((point) => point.lat).join(','),
     longitude: batch.map((point) => point.lon).join(','),
     hourly: ALL_VARIABLE_KEYS.join(','),
     timezone: 'UTC',
-    start_date: day,
-    end_date: day,
+    start_date: firstDay,
+    end_date: lastDay,
     models: OPEN_METEO.model,
   });
   return `${OPEN_METEO.url}?${params}`;
 }
 
-async function getWithRetry(url: string, report: ProgressReporter): Promise<unknown> {
+async function getWithRetry(url: string, report: ProgressReporter, cancel?: AbortSignal): Promise<unknown> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return JSON.parse(await fetchText(url, {}, OPEN_METEO.requestTimeoutMs));
+      return JSON.parse(await fetchText(url, {}, OPEN_METEO.requestTimeoutMs, cancel));
     } catch (error) {
+      if (error instanceof CancelledError) throw error;
       const isLastAttempt = attempt >= OPEN_METEO.maxAttempts;
       if (error instanceof HttpError) {
         if (!RETRYABLE_STATUSES.has(error.status) || isLastAttempt) {
@@ -61,9 +70,14 @@ async function getWithRetry(url: string, report: ProgressReporter): Promise<unkn
         throw new Error(`Open-Meteo unreachable: ${error instanceof Error ? error.message : String(error)}`);
       }
       const waitMs = retryDelayMs(error, attempt);
-      const reason = error instanceof HttpError ? `HTTP ${error.status}` : 'network error';
-      report(`Open-Meteo: ${reason}, retrying in ${Math.round(waitMs / 1000)} s (attempt ${attempt + 1})`);
-      await sleep(waitMs);
+      const reason =
+        error instanceof HttpError
+          ? error.status === 429
+            ? 'Open-Meteo rate limit'
+            : `Open-Meteo HTTP ${error.status}`
+          : 'Open-Meteo network error';
+      report(`waiting ${Math.round(waitMs / 1000)} s (${reason}, attempt ${attempt + 1}/${OPEN_METEO.maxAttempts})…`, waitMs);
+      await sleep(waitMs, cancel);
     }
   }
 }
@@ -73,20 +87,21 @@ function retryDelayMs(error: unknown, attempt: number): number {
   return OPEN_METEO.backoffStepMs * attempt;
 }
 
-function toPointForecast(location: OpenMeteoLocation): PointForecast {
+function toPointForecast(location: OpenMeteoLocation, firstDay: string, lastDay: string): PointForecast {
   const hourly = location.hourly ?? {};
-  const hourIndexes = (hourly.time ?? []).map((time) => Number(time.slice(11, 13)));
-  const series = Object.fromEntries(
-    ALL_VARIABLE_KEYS.map((key) => {
-      const values: (number | null)[] = new Array(HOURS_PER_DAY).fill(null);
-      const raw = hourly[key] ?? [];
-      hourIndexes.forEach((hour, index) => {
-        if (hour >= 0 && hour < HOURS_PER_DAY) values[hour] = roundValue(key, raw[index]);
-      });
-      return [key, values];
-    }),
-  ) as Series;
-  return { elevation: typeof location.elevation === 'number' ? Math.round(location.elevation) : null, series };
+  const seriesByDay = new Map<string, Series>(
+    daysBetween(firstDay, lastDay).map((day) => [
+      day,
+      Object.fromEntries(ALL_VARIABLE_KEYS.map((key) => [key, new Array(HOURS_PER_DAY).fill(null)])) as Series,
+    ]),
+  );
+  (hourly.time ?? []).forEach((time, index) => {
+    const series = seriesByDay.get(time.slice(0, 10));
+    const hour = Number(time.slice(11, 13));
+    if (!series || !(hour >= 0 && hour < HOURS_PER_DAY)) return;
+    for (const key of ALL_VARIABLE_KEYS) series[key][hour] = roundValue(key, hourly[key]?.[index]);
+  });
+  return { elevation: typeof location.elevation === 'number' ? Math.round(location.elevation) : null, seriesByDay };
 }
 
 function roundValue(key: VariableKey, value: unknown): number | null {

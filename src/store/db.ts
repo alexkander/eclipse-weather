@@ -1,5 +1,5 @@
 const DB_NAME = 'eclipse-weather';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   provinces: 'provinces',
@@ -7,6 +7,7 @@ export const STORES = {
   forecasts: 'forecasts',
   pins: 'pins',
   settings: 'settings',
+  sessions: 'sessions',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -24,6 +25,7 @@ function upgrade(db: IDBDatabase): void {
   }
   if (!db.objectStoreNames.contains(STORES.pins)) db.createObjectStore(STORES.pins, { keyPath: 'id' });
   if (!db.objectStoreNames.contains(STORES.settings)) db.createObjectStore(STORES.settings);
+  if (!db.objectStoreNames.contains(STORES.sessions)) db.createObjectStore(STORES.sessions, { keyPath: 'id' });
 }
 
 export function openDatabase(): Promise<IDBDatabase> {
@@ -69,8 +71,12 @@ export async function getAllKeys(name: StoreName): Promise<IDBValidKey[]> {
   return promisify((await store(name, 'readonly')).getAllKeys());
 }
 
-export async function getAllByIndex<T>(name: StoreName, index: string, key: IDBValidKey): Promise<T[]> {
-  return promisify((await store(name, 'readonly')).index(index).getAll(key)) as Promise<T[]>;
+export async function getAllByIndex<T>(
+  name: StoreName,
+  index: string,
+  query: IDBValidKey | IDBKeyRange,
+): Promise<T[]> {
+  return promisify((await store(name, 'readonly')).index(index).getAll(query)) as Promise<T[]>;
 }
 
 export async function putOne(name: StoreName, value: unknown, key?: IDBValidKey): Promise<void> {
@@ -88,5 +94,12 @@ export async function putMany(name: StoreName, values: unknown[]): Promise<void>
 export async function deleteOne(name: StoreName, key: IDBValidKey): Promise<void> {
   const objectStore = await store(name, 'readwrite');
   objectStore.delete(key);
+  await completion(objectStore.transaction);
+}
+
+export async function replaceAll(name: StoreName, values: unknown[]): Promise<void> {
+  const objectStore = await store(name, 'readwrite');
+  objectStore.clear();
+  values.forEach((value) => objectStore.put(value));
   await completion(objectStore.transaction);
 }

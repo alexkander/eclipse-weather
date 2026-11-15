@@ -18,7 +18,8 @@ export interface Eclipse {
   date: string;
   type: EclipseType;
   label: string;
-  sightLineHalfLengthKm: number;
+  towardsSunKm: number;
+  awayFromSunKm: number;
   elements: BesselianElements;
 }
 
@@ -28,7 +29,8 @@ export const ECLIPSES: Eclipse[] = [
     date: '2026-08-12',
     type: 'total',
     label: '2026-08-12 · total',
-    sightLineHalfLengthKm: 105,
+    towardsSunKm: 30,
+    awayFromSunKm: 5,
     elements: {
       t0Tdt: 18,
       deltaTSeconds: 71.4,
@@ -47,7 +49,8 @@ export const ECLIPSES: Eclipse[] = [
     date: '2027-08-02',
     type: 'total',
     label: '2027-08-02 · total',
-    sightLineHalfLengthKm: 13,
+    towardsSunKm: 4,
+    awayFromSunKm: 5,
     elements: {
       t0Tdt: 10,
       deltaTSeconds: 71.7,
@@ -66,7 +69,8 @@ export const ECLIPSES: Eclipse[] = [
     date: '2028-01-26',
     type: 'annular',
     label: '2028-01-26 · annular',
-    sightLineHalfLengthKm: 105,
+    towardsSunKm: 31,
+    awayFromSunKm: 5,
     elements: {
       t0Tdt: 15,
       deltaTSeconds: 71.9,

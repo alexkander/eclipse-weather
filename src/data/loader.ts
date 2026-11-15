@@ -1,10 +1,10 @@
-import { describeError, type ProgressReporter } from '../api/http';
+import { CancelledError, describeError, throwIfCancelled, type ProgressReporter } from '../api/http';
 import { fetchProvinceOutline } from '../api/nominatim';
-import { fetchDayForecast } from '../api/openmeteo';
+import { fetchForecast } from '../api/openmeteo';
 import { fetchNeighborIds, fetchPlaces, fetchProvinceList } from '../api/overpass';
 import { OPEN_METEO } from '../config';
 import { forecasts, places, provinces } from '../store/repository';
-import { isInWindow, openMeteoWindow } from '../time';
+import { addDays, daysBetween, isInWindow, openMeteoWindow } from '../time';
 import type { ForecastRecord, Place, ProvinceRecord } from '../types';
 
 export interface ProvinceFailure {
@@ -12,11 +12,14 @@ export interface ProvinceFailure {
   message: string;
 }
 
-export interface DayLoadResult {
-  records: ForecastRecord[];
+export interface RangeLoadResult {
+  downloadedPairs: number;
+  storedPairs: number;
+  outsideWindowPairs: number;
   failures: ProvinceFailure[];
   warnings: string[];
   fromNetwork: string[];
+  cancelled: string[];
 }
 
 export async function refreshProvinceList(report: ProgressReporter): Promise<ProvinceRecord[]> {
@@ -34,70 +37,148 @@ export async function ensureNeighbors(province: ProvinceRecord, report: Progress
   return neighborIds;
 }
 
-async function ensureOutline(province: ProvinceRecord, report: ProgressReporter): Promise<string | null> {
+async function ensureOutline(
+  province: ProvinceRecord,
+  report: ProgressReporter,
+  cancel?: AbortSignal,
+): Promise<string | null> {
   const stored = await provinces.get(province.osmId);
   if (stored?.outline !== undefined) return null;
   try {
-    const outline = await fetchProvinceOutline(province.osmId, report);
+    const outline = await fetchProvinceOutline(province.osmId, report, cancel);
     await provinces.update(province.osmId, province.name, { outline });
     return null;
   } catch (error) {
+    if (error instanceof CancelledError) throw error;
     return `${province.name}: outline not available (${describeError(error)})`;
   }
 }
 
-async function ensurePlaces(province: ProvinceRecord, report: ProgressReporter): Promise<Place[]> {
+async function ensurePlaces(province: ProvinceRecord, report: ProgressReporter, cancel?: AbortSignal): Promise<Place[]> {
   const stored = await places.get(province.osmId);
   if (stored) return stored.places;
-  report(`${province.name}: fetching towns and villages from Overpass…`);
-  const fetched = await fetchPlaces(province.osmId, report);
+  const fetched = await fetchPlaces(province.osmId, report, cancel);
   if (fetched.length === 0) throw new Error('Overpass returned no places for this province');
+  throwIfCancelled(cancel);
   await places.save({ provinceId: province.osmId, fetchedAt: new Date().toISOString(), places: fetched });
   return fetched;
 }
 
-async function downloadForecast(
-  day: string,
+async function downloadSpan(
+  span: DaySpan,
   province: ProvinceRecord,
   report: ProgressReporter,
-): Promise<ForecastRecord> {
-  const provincePlaces = await ensurePlaces(province, report);
-  const prefixed: ProgressReporter = (message) => report(`${province.name} · ${message}`);
-  const pointForecasts = await fetchDayForecast(provincePlaces, day, prefixed);
-  const record: ForecastRecord = {
-    day,
-    provinceId: province.osmId,
-    provinceName: province.name,
-    source: { provider: OPEN_METEO.provider, model: OPEN_METEO.model, fetchedAt: new Date().toISOString() },
-    places: provincePlaces.map((place, index) => ({ ...place, ...pointForecasts[index] })),
-  };
-  await forecasts.save(record);
-  return record;
+  cancel?: AbortSignal,
+): Promise<number> {
+  const provincePlaces = await ensurePlaces(province, report, cancel);
+  const pointForecasts = await fetchForecast(provincePlaces, span.first, span.last, report, cancel);
+  throwIfCancelled(cancel);
+  const source = { provider: OPEN_METEO.provider, model: OPEN_METEO.model, fetchedAt: new Date().toISOString() };
+  const days = daysBetween(span.first, span.last);
+  for (const day of days) {
+    const record: ForecastRecord = {
+      day,
+      provinceId: province.osmId,
+      provinceName: province.name,
+      source,
+      places: provincePlaces.map((place, index) => ({
+        ...place,
+        elevation: pointForecasts[index].elevation,
+        series: pointForecasts[index].seriesByDay.get(day)!,
+      })),
+    };
+    await forecasts.save(record);
+  }
+  return days.length;
 }
 
-export async function loadDay(
-  day: string,
+export interface DaySpan {
+  first: string;
+  last: string;
+}
+
+export function contiguousSpans(days: string[]): DaySpan[] {
+  const spans: DaySpan[] = [];
+  for (const day of [...days].sort()) {
+    const current = spans.at(-1);
+    if (current && addDays(current.last, 1) === day) current.last = day;
+    else spans.push({ first: day, last: day });
+  }
+  return spans;
+}
+
+function spanLabel(span: DaySpan): string {
+  return span.first === span.last ? `day ${span.first}` : `days ${span.first} – ${span.last}`;
+}
+
+export type ProvinceOutcome = 'downloaded' | 'stored' | 'failed' | 'cancelled';
+
+export interface LoadObserver {
+  provinceStarted(name: string, index: number, total: number): void;
+  step(name: string, message: string, waitMs?: number): void;
+  provinceFinished(name: string, outcome: ProvinceOutcome, detail?: string): void;
+}
+
+export async function loadRange(
+  range: DaySpan,
   selected: ProvinceRecord[],
-  report: ProgressReporter,
-): Promise<DayLoadResult> {
-  const result: DayLoadResult = { records: [], failures: [], warnings: [], fromNetwork: [] };
+  observer: LoadObserver,
+  cancel?: AbortSignal,
+): Promise<RangeLoadResult> {
+  const result: RangeLoadResult = {
+    downloadedPairs: 0,
+    storedPairs: 0,
+    outsideWindowPairs: 0,
+    failures: [],
+    warnings: [],
+    fromNetwork: [],
+    cancelled: [],
+  };
   const window = openMeteoWindow();
-  for (const province of selected) {
+  const days = daysBetween(range.first, range.last);
+  const savedByDay = await forecasts.savedProvinceIdsByDay();
+  for (const [index, province] of selected.entries()) {
+    if (cancel?.aborted) {
+      result.cancelled.push(province.name);
+      observer.provinceFinished(province.name, 'cancelled', 'not started');
+      continue;
+    }
+    observer.provinceStarted(province.name, index, selected.length);
+    const missing = days.filter((day) => !savedByDay.get(day)?.includes(province.osmId));
+    const downloadable = missing.filter((day) => isInWindow(day, window));
+    result.storedPairs += days.length - missing.length;
+    result.outsideWindowPairs += missing.length - downloadable.length;
+    const outsideNote = missing.length > downloadable.length ? `, ${missing.length - downloadable.length} outside the Open-Meteo window` : '';
+    if (!downloadable.length) {
+      observer.provinceFinished(
+        province.name,
+        'stored',
+        `${days.length - missing.length}/${days.length} days already saved, no network${outsideNote}`,
+      );
+      continue;
+    }
+    let saved = 0;
     try {
-      const saved = await forecasts.get(day, province.osmId);
-      if (saved) {
-        result.records.push(saved);
+      const outlineWarning = await ensureOutline(province, (message, waitMs) => observer.step(province.name, message, waitMs), cancel);
+      if (outlineWarning) result.warnings.push(outlineWarning);
+      for (const span of contiguousSpans(downloadable)) {
+        const report: ProgressReporter = (message, waitMs) =>
+          observer.step(province.name, `${spanLabel(span)} · ${message}`, waitMs);
+        saved += await downloadSpan(span, province, report, cancel);
+        result.downloadedPairs += daysBetween(span.first, span.last).length;
+      }
+      result.fromNetwork.push(province.name);
+      observer.provinceFinished(province.name, 'downloaded', `${saved} day(s) downloaded and saved${outsideNote}`);
+    } catch (error) {
+      const kept = saved ? `, ${saved} day(s) saved before that` : '';
+      if (error instanceof CancelledError) {
+        result.cancelled.push(province.name);
+        observer.provinceFinished(province.name, 'cancelled', `cancelled${kept}`);
         continue;
       }
-      if (!isInWindow(day, window)) {
-        throw new Error(`${day} is not saved and is outside the Open-Meteo window (${window.first} – ${window.last})`);
-      }
-      const outlineWarning = await ensureOutline(province, report);
-      if (outlineWarning) result.warnings.push(outlineWarning);
-      result.records.push(await downloadForecast(day, province, report));
-      result.fromNetwork.push(province.name);
-    } catch (error) {
-      result.failures.push({ provinceName: province.name, message: describeError(error) });
+      const message = describeError(error);
+      result.failures.push({ provinceName: province.name, message: `${message}${kept}` });
+      observer.provinceFinished(province.name, 'failed', `${message}${kept}`);
     }
   }
   return result;

@@ -3,65 +3,93 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eclipse Weather</title>
+    <title>Clear Sky for the Eclipse</title>
+    <meta name="description" content="Cloud forecast along your line of sight to the eclipse" />
   </head>
   <body>
     <div id="app">
       <header class="toolbar">
-        <h1>Eclipse Weather</h1>
-        <div class="group">
-          <button id="day-prev" title="Previous day">◀</button>
-          <select id="day" title="UTC day"></select>
-          <button id="day-next" title="Next day">▶</button>
-          <button id="load" class="primary">Load</button>
+        <button id="theme" type="button" class="icon-button"></button>
+        <div class="brand" title="Cloud forecast along your line of sight to the eclipse">
+          <h1>Clear Sky for the Eclipse</h1>
+          <p class="tagline">Cloud forecast along your line of sight to the eclipse</p>
         </div>
-        <label class="group">Show <select id="variable"></select></label>
-        <label class="group">Eclipse <select id="eclipse"></select></label>
+        <div class="group session-group">
+          <input type="text" id="session-name" class="session-name" maxlength="80" aria-label="Session name" title="Session name" />
+          <button id="session-picker" type="button" class="icon-button" aria-label="Saved sessions" title="Saved sessions"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h7M2.5 8h7M2.5 12h7M11.5 7l1.75 1.75L15 7"/></svg></button>
+          <button id="session-save" class="session-save" title="Save the current state into this session">Save</button>
+          <button id="export" title="Download this session (range, provinces, pins and their stored forecasts) as a JSON backup">Export</button>
+        </div>
         <div class="spacer"></div>
-        <label class="group"><input type="checkbox" id="show-outlines" /> Provinces</label>
-        <button id="theme" title="Toggle light/dark theme">Theme</button>
+        <label class="group" title="The session's eclipse: every pin with Line on draws its sight line">Eclipse <select id="eclipse"></select></label>
       </header>
       <div class="hourbar">
-        <button id="hour-prev" title="Previous hour (←)">◀</button>
-        <input type="range" id="hour" min="0" max="23" step="1" value="12" />
-        <button id="hour-next" title="Next hour (→)">▶</button>
+        <div class="group range-group">
+          <label class="group" title="First UTC day of the range">From <input type="date" id="range-from" required /></label>
+          <label class="group" title="Last UTC day of the range">To <input type="date" id="range-to" required /></label>
+          <button id="load" class="primary" title="Download the missing days of the range for the selected provinces">Load</button>
+        </div>
+        <div class="slider-group">
+          <button id="hour-prev" title="Previous hour (←)">◀</button>
+          <div class="timeline">
+            <div id="coverage" class="coverage" role="group" aria-label="Stored data per day"></div>
+            <input type="range" id="hour" min="0" max="23" step="1" value="12" aria-label="UTC hour in the range" />
+            <div id="day-ticks" class="day-ticks" aria-hidden="true"></div>
+          </div>
+          <button id="hour-next" title="Next hour (→)">▶</button>
+        </div>
         <div id="clock" class="clock"></div>
         <button id="eclipse-hour" hidden></button>
       </div>
       <div class="body">
         <aside class="sidebar">
-          <section>
-            <h2>Province</h2>
-            <div class="row">
-              <select id="province"></select>
-              <button id="refresh-provinces" title="Download the province list again from Overpass">↻</button>
-            </div>
-            <div id="neighbors" class="checklist"></div>
-          </section>
-          <section>
-            <h2>Data</h2>
-            <div class="row">
-              <button id="export">Export day</button>
-              <label class="button">Import<input type="file" id="import" accept="application/json,.json" multiple hidden /></label>
-            </div>
-            <div id="day-summary" class="muted small"></div>
-          </section>
-          <section>
-            <h2>Pins</h2>
-            <div class="row">
-              <button id="pin-mode">Add pins</button>
-              <span class="muted small" id="pin-hint"></span>
-            </div>
-            <div id="pins" class="pins"></div>
-          </section>
-          <section id="legend"></section>
-          <section class="ranking-section">
-            <h2 id="ranking-title">Places</h2>
-            <div id="ranking" class="ranking"></div>
-          </section>
+          <div class="tabs" role="tablist" aria-label="Sidebar">
+            <button type="button" role="tab" id="tab-provinces" aria-controls="panel-provinces" data-tab="provinces">Provinces &amp; pins</button>
+            <button type="button" role="tab" id="tab-places" aria-controls="panel-places" data-tab="places">Places</button>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-provinces" aria-labelledby="tab-provinces" tabindex="0">
+            <section>
+              <h2>Province</h2>
+              <div class="row">
+                <select id="province"></select>
+                <button id="refresh-provinces" title="Download the province list again from Overpass">↻</button>
+              </div>
+              <label class="option-check"><input type="checkbox" id="show-outlines" /> Show province outlines</label>
+              <div id="neighbors" class="checklist"></div>
+            </section>
+            <section>
+              <h2>Day data</h2>
+              <div id="day-summary" class="muted small"></div>
+              <div class="coverage-legend muted small" aria-label="Coverage bar colours">
+                <span style="--swatch: var(--surface)">No data</span>
+                <span style="--swatch: var(--ramp-1)">Some provinces</span>
+                <span style="--swatch: var(--ramp-4)">All selected provinces</span>
+              </div>
+            </section>
+            <section>
+              <h2>Pins</h2>
+              <div class="muted small">Click the map, or a place's popup, to add a pin. Drag a pin to move it.</div>
+              <div id="pins" class="pins"></div>
+            </section>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-places" aria-labelledby="tab-places" tabindex="0" hidden>
+            <section>
+              <label class="row variable-row">Show <select id="variable"></select></label>
+            </section>
+            <section id="legend"></section>
+            <section class="ranking-section">
+              <h2 id="ranking-title">Places</h2>
+              <div id="ranking" class="ranking"></div>
+            </section>
+          </div>
         </aside>
-        <main id="map"></main>
+        <div class="map-wrap">
+          <main id="map"></main>
+          <div id="load-overlay" class="load-overlay" role="status" aria-live="polite" hidden></div>
+        </div>
       </div>
+      <input type="file" id="import" accept="application/json,.json" multiple hidden />
+      <dialog id="import-dialog" class="panel-dialog"></dialog>
       <footer class="statusbar">
         <div id="status" class="status"></div>
         <button id="status-action" class="status-action" hidden></button>

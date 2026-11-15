@@ -45,11 +45,38 @@ export interface ForecastRecord {
   places: ForecastPlace[];
 }
 
+export type PinKind = 'place' | 'map';
+
 export interface Pin {
   id: string;
+  kind?: PinKind;
+  name?: string;
+  line: boolean;
+  osmNodeId?: number;
   lat: number;
   lon: number;
   createdAt: string;
+}
+
+export interface Session {
+  id: string;
+  name: string;
+  rangeFrom: string;
+  rangeTo: string;
+  provinceId: number | null;
+  neighborIds: number[];
+  variable: string;
+  eclipseId?: string | null;
+  day: string;
+  hour: number;
+  pins: Pin[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function normalizePin(raw: Pin & { eclipseId?: unknown }): Pin {
+  const { eclipseId, ...rest } = raw;
+  return { ...rest, line: typeof raw.line === 'boolean' ? raw.line : eclipseId !== null && eclipseId !== undefined };
 }
 
 export function placeIdFor(osmNodeId: number | null, lat: number, lon: number): string {
