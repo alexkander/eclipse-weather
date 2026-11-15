@@ -54,7 +54,7 @@ Before the `line` flag, each pin stored its own `eclipseId`. At startup, `migrat
   - They are drawn on the data canvas after places and sight lines, so nothing covers them.
 - **Map pins** are a plain accent ring with no forecast colour. They can be dragged.
 
-Both kinds share one sidebar list. Each row has two lines: the kind tag, the name and an **ⓘ** button, then a bottom bar with **Line**, Locate and Delete on the right.
+Both kinds share one sidebar list. Each row has two lines: the kind tag, the name and an **ⓘ** button, then a bottom bar with **Line** and two icon buttons on the right: Locate on map (crosshair) and Delete pin (trash can, danger colour on hover and focus), each at least 28 px.
 
 The ⓘ button (`aria-label="Pin details"`) opens a floating tooltip with everything the map popup shows:
 - kind, name and coordinates;
@@ -107,6 +107,10 @@ The toolbar holds the session name, **Save** and **Export**. The rules for the d
 - To add a future eclipse: put its session backup under `public/seed/` and add an entry with a new id.
 
 **Import as new session** in the import dialog uses the same `importAsNewSession` path for a single file that has a `session` block. The **Overwrite existing data** checkbox applies to its forecasts, and the active session is not changed.
+
+## Analytics and privacy
+
+`src/analytics.ts` loads the self-hosted Umami tracker only in production, on `eclipse-weather.alexkander.dev`, with a configured website id, no DNT/GPC signal and no `umami.disabled` opt-out. Besides the automatic page view, it sends a single `outbound-link` event carrying only the target hostname. The **Privacy** footer link goes to `privacy.html`, a second Vite entry (`build.rollupOptions.input`) with static policy text. Its script, `src/privacy.ts`, adds the analytics opt-out and **Delete all local data**. Details, records of processing and the date rule are in [privacy.md](privacy.md).
 
 ## Sidebar tabs
 

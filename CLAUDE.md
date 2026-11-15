@@ -8,8 +8,9 @@ A static web app built with Vite, TypeScript and Leaflet: cloud forecast along t
 - docs/apis-and-limits.md: Open-Meteo batching and retries, Overpass mirrors, Nominatim, basemap
 - docs/storage.md: IndexedDB stores and rules
 - docs/eclipses.md: Besselian elements, local maximum, sight line, line lengths per eclipse
-- docs/export-format.md: day export/import format v1
+- docs/export-format.md: backup v2 export/import (with the optional session block) and the legacy day v1 format
 - docs/deployment.md: GitHub Pages and home lab S3, secrets, rollback, commit hash
+- docs/privacy.md: privacy design rules, records of processing, third parties, analytics, the privacy page and its date rule
 
 ## Rules
 

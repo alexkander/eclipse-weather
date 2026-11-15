@@ -18,17 +18,19 @@ A web app with no backend for checking the cloud forecast in the direction you w
 - Work happens in a named **session**: its name, range, provinces, variable, slider position and pins. The name field, **Save** and **Export** sit next to the title.
   - **Save** writes the current state into the session. An orange dot on Save means something differs from what was saved. Unsaved changes are kept as a draft across reloads, with a notice at startup, so nothing is lost.
   - On the first start a session named like "Session 2026-11-15 22:40 UTC" is created and takes over any existing pins.
-  - The data of the past eclipse also loads once, in the background, as an extra session in the list: **Eclipse 2026-08-12 · Aragón y Castilla** (Zaragoza, Teruel, Soria and Guadalajara, 10–12 August 2026, with its pins). The active session is not changed. Deleting it is final; it is not added again.
+  - The data of the past eclipse also loads once, in the background, as an extra session in the list: **Eclipse 2026-08-12 · Aragon and Castile** (Zaragoza, Teruel, Soria and Guadalajara, 10–12 August 2026, with its pins). The active session is not changed. Deleting it is final; it is not added again.
   - The list button next to the name opens the saved sessions, most recently updated first, each with its range, pin count and last update (UTC). Click one to switch to it; nothing is downloaded, because forecasts are shared. **+ New session** starts an empty one with the current range and provinces. ✕ deletes a session after an inline confirmation; the active session can't be deleted and one always remains. With unsaved changes, switching first asks: **Save and switch**, **Discard changes and switch** or **Cancel**.
   - **Export** downloads the session as a JSON backup: its settings, its pins and the stored forecasts of its range and provinces.
 - **Import…** (in the sessions list, next to **+ New session**) reads backups and older per-day files, shows what is new and what would conflict, and lets you skip or overwrite the conflicts. Imported pins join the current session; forecasts are shared by every session. A single file with a session block can instead be imported with **Import as new session**, which creates a separate session from it.
 - The button left of the title switches between the light and dark themes.
 
+Visit statistics: the production site at eclipse-weather.alexkander.dev counts page views with self-hosted, cookie-free Umami. Do Not Track and Global Privacy Control are respected. **Privacy** in the footer opens the privacy policy (`privacy.html`), which lists every service the app calls, offers an analytics opt-out and a button to delete all local data. Everything you create stays in your browser. See [docs/privacy.md](docs/privacy.md).
+
 ## Development
 
 ```sh
 npm install
-npm run dev        # http://localhost:5173 (add -- --host 0.0.0.0 to expose it on the LAN)
+npm run dev        # http://localhost:5173
 npm run build      # type-check and build into dist/
 npm run preview    # serve dist/
 ```
@@ -37,12 +39,7 @@ Node 24 or later is recommended (CI uses Node 24).
 
 ## Deployment
 
-Every push to `main` builds the app and publishes the same build to:
-
-- GitHub Pages: <https://alexkander.github.io/eclipse-weather/>
-- The home lab S3 (Garage, through the tailnet): <https://eclipse-weather.alexkander.dev>
-
-A manual deployment to the home lab runs `./scripts/deploy-s3.sh`. It needs the Garage keys and access to the LAN or tailnet, and only deploys a clean `origin/main`. See [docs/deployment.md](docs/deployment.md).
+Every push to `main` builds the app and publishes the same build to <https://eclipse-weather.alexkander.dev> and to the GitHub Pages mirror at <https://alexkander.github.io/eclipse-weather/>. See [docs/deployment.md](docs/deployment.md) for the details.
 
 ## Documentation
 
@@ -52,5 +49,6 @@ A manual deployment to the home lab runs `./scripts/deploy-s3.sh`. It needs the 
 - [Eclipses and sight lines](docs/eclipses.md)
 - [Export format](docs/export-format.md)
 - [Deployment](docs/deployment.md)
+- [Privacy](docs/privacy.md)
 
 Data: © OpenStreetMap contributors (ODbL), Open-Meteo (CC BY 4.0), Esri basemap, NASA eclipse elements (F. Espenak).
