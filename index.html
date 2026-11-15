@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eclipse Weather</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="toolbar">
+        <h1>Eclipse Weather</h1>
+        <div class="group">
+          <button id="day-prev" title="Previous day">◀</button>
+          <select id="day" title="UTC day"></select>
+          <button id="day-next" title="Next day">▶</button>
+          <button id="load" class="primary">Load</button>
+        </div>
+        <label class="group">Show <select id="variable"></select></label>
+        <label class="group">Eclipse <select id="eclipse"></select></label>
+        <div class="spacer"></div>
+        <label class="group"><input type="checkbox" id="show-outlines" /> Provinces</label>
+        <button id="theme" title="Toggle light/dark theme">Theme</button>
+      </header>
+      <div class="hourbar">
+        <button id="hour-prev" title="Previous hour (←)">◀</button>
+        <input type="range" id="hour" min="0" max="23" step="1" value="12" />
+        <button id="hour-next" title="Next hour (→)">▶</button>
+        <div id="clock" class="clock"></div>
+        <button id="eclipse-hour" hidden></button>
+      </div>
+      <div class="body">
+        <aside class="sidebar">
+          <section>
+            <h2>Province</h2>
+            <div class="row">
+              <select id="province"></select>
+              <button id="refresh-provinces" title="Download the province list again from Overpass">↻</button>
+            </div>
+            <div id="neighbors" class="checklist"></div>
+          </section>
+          <section>
+            <h2>Data</h2>
+            <div class="row">
+              <button id="export">Export day</button>
+              <label class="button">Import<input type="file" id="import" accept="application/json,.json" multiple hidden /></label>
+            </div>
+            <div id="day-summary" class="muted small"></div>
+          </section>
+          <section>
+            <h2>Pins</h2>
+            <div class="row">
+              <button id="pin-mode">Add pins</button>
+              <span class="muted small" id="pin-hint"></span>
+            </div>
+            <div id="pins" class="pins"></div>
+          </section>
+          <section id="legend"></section>
+          <section class="ranking-section">
+            <h2 id="ranking-title">Places</h2>
+            <div id="ranking" class="ranking"></div>
+          </section>
+        </aside>
+        <main id="map"></main>
+      </div>
+      <footer class="statusbar">
+        <div id="status" class="status"></div>
+        <button id="status-action" class="status-action" hidden></button>
+        <a id="commit" class="commit" hidden></a>
+      </footer>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
