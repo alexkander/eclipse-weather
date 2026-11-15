@@ -10,7 +10,7 @@ Every call is made from the browser. None of the APIs needs a key.
 - **Retries.** 429 and 5xx answers are retried up to 8 times. If the body mentions the *minutely* limit the app waits 62 s; otherwise it waits 10 s × attempt. Network errors also back off progressively. The 429 is the per-minute quota and the 503 is temporary overload; both clear on their own, and aborting after hundreds of places would waste the work already done.
 - **Parameters:**
   - `timezone=UTC`.
-  - `start_date = end_date = day`, so each request returns exactly 24 hourly values.
+  - `start_date` and `end_date` cover a whole contiguous span of missing days, so each batch of places is requested once per span. The answer is split into one 24-hour series per day before it is stored.
   - `models=best_match`.
 - **Window.** The API serves up to 92 past days and 16 forecast days. The app allows days from today − 92 to today + 15, counted in UTC, plus any day already stored in the browser. Past days are the model's analysis, not station observations; the UI labels past hours as "model analysis (past)".
 - **Variables.**

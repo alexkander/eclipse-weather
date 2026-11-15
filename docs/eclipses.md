@@ -31,22 +31,21 @@ For Teruel (40.3456 N, 1.1065 W) on 2026-08-12, the app gives the maximum at **1
 ## Sight line (`src/eclipses/sightline.ts`)
 
 - The line through the pin is a **geodesic** on a sphere of radius 6371.0088 km, as in the original script's `rumbo()`. A straight line on the Web Mercator screen is not a constant direction on the ground; at 100 km and 41° N the difference is already several kilometres. Each point is computed directly from the pin, so the line is a true great circle.
-- It extends **N km towards the Sun** (solid) and **N km away from it** (faint and dashed). The part behind the observer is only a geometric extension, not a line of sight.
+- It extends **towards the Sun** (dashed `10,6`, weight 3 over a surface-coloured halo of weight 7) and a short way **away from it** (dashed `4,5`, weight 2 at opacity 0.5 over a halo of weight 5). The part behind the observer is only a geometric extension, not a line of sight.
+- The pin is drawn as the origin: a 17 px ring with a 3 px stroke, matching the old map's `circleMarker` with radius 7 and weight 3. It stays draggable.
+- The permanent label is only the pin's name, in small bold text with no box. The time of the local maximum, the azimuth, the altitude and the line lengths appear in a popup when the pin or its line is clicked, and in the pin's row.
 - Distance ticks use the first step from 1, 2, 5, 10, 20, 25, 50, 100 km that leaves at most 6 ticks per side.
 
-## N per eclipse
+## Line lengths per eclipse
 
-Rule: **N = 10 km / tan(Sun altitude at maximum)**, taken at a representative point inside the band in Spain. It is roughly how far away a cloud layer 10 km up still blocks the Sun.
+Each eclipse has two fixed lengths: `towardsSunKm` and `awayFromSunKm` in `data.ts`.
 
-| Eclipse | Reference point | Maximum (UTC) | Sun altitude | N |
-| --- | --- | --- | --- | --- |
-| 2026-08-12 | Teruel 40.3456 N 1.1065 W | 18:31:49 | 5.51° | **105** (exact 104) |
-| 2027-08-02 | Tarifa 36.013 N 5.606 W | 08:47:23 | 38.16° | **13** |
-| 2028-01-26 | central line 38.224 N 3.976 W | 16:56:24 | 5.45° | **105** |
+Rule: **towards = 3 km / tan(Sun altitude at maximum)**, taken at a representative point inside the band in Spain. That is roughly how far away a 3 km cloud layer, i.e. low and mid cloud, still blocks the Sun. **Away is fixed at 5 km.**
 
-Other points that were computed:
-- 2026: Zaragoza 94, Burgos 69.
-- 2027: Cádiz 13, Málaga 12.
-- 2028: Sevilla 78, Córdoba 92, Valencia 237. In 2028 the Sun drops from 8° at Huelva to 2.5° at Valencia, so N depends strongly on the point chosen.
+| Eclipse | Reference point | Maximum (UTC) | Sun altitude | 3 km / tan | Towards | Away |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-08-12 | Teruel 40.3456 N 1.1065 W | 18:31:49 | 5.51° | 31.1 | **30** (the user's old map used 30/5) | **5** |
+| 2027-08-02 | Tarifa 36.013 N 5.606 W | 08:47:23 | 38.16° | 3.8 | **4** | **5** |
+| 2028-01-26 | central line 38.224 N 3.976 W | 16:56:24 | 5.45° | 31.4 | **31** | **5** |
 
-**Status:** approved by the user on 2026-11-15 and fixed in `sightLineHalfLengthKm` in `data.ts`.
+**Status:** approved by the user on 2026-11-15. It replaces the earlier symmetric rule (N = 10 km / tan(alt), 105 / 13 / 105 km on each side), which drew lines that were too long.
