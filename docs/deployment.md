@@ -33,10 +33,10 @@ The build is a static `dist/` folder with relative paths (`base: './'`). The sam
 
 1. Requires `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `S3_ENDPOINT`, `S3_BUCKET` and `AWS_DEFAULT_REGION` default to the values above.
 2. **Outside CI** (no `CI` variable), it refuses to deploy unless the working tree is clean and `HEAD` equals `origin/main`.
-3. Runs `npm run build`, then syncs in three passes:
+3. Runs `npm run build`, then publishes in three steps:
    1. `dist/assets` → `assets/`, with `Cache-Control: public, max-age=31536000, immutable`. Asset names carry content hashes.
    2. `dist` → bucket root, excluding `assets/*`.
-   3. `dist` → bucket root, with `--delete`. Deleting comes last, so no published page ever points to an asset that is already gone.
+   3. Stale objects are removed. `s3api list-objects-v2` lists the bucket, a small Node step compares the keys with the files in `dist/`, and the missing ones are deleted with `s3api delete-objects` in batches of at most 1000. Every deleted key is printed, and any per-key error fails the run. Deleting comes last, so no published page ever points to an asset that is already gone. It is not `s3 sync --delete`, because Garage rejects single `DeleteObject` requests whose SigV4 signature lacks `content-length` (Garage issue #805), which is how aws-cli v2 sends them; the batch `DeleteObjects` call is a signed POST with a body, so it works.
 4. Prints the short SHA that was deployed.
 
 The AWS CLI is preinstalled on `ubuntu-latest`. A local run needs it installed.
