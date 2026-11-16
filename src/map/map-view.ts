@@ -81,6 +81,8 @@ function popupButton(label: string, onClick: () => void): HTMLButtonElement {
   return button;
 }
 
+const byDrawOrder = (a: RenderedPlace, b: RenderedPlace) => PLACE_KINDS[a.kind].drawOrder - PLACE_KINDS[b.kind].drawOrder;
+
 export class MapView {
   private readonly map: L.Map;
   private readonly outlineRenderer: L.Canvas;
@@ -384,23 +386,36 @@ export class MapView {
 
   setPlaces(places: RenderedPlace[], hour = this.hour, pinPlaces = places): void {
     this.pinPlaces = pinPlaces;
-    const sorted = [...places].sort((a, b) => PLACE_KINDS[a.kind].drawOrder - PLACE_KINDS[b.kind].drawOrder);
-    const sameMarkers =
-      sorted.length === this.places.length &&
-      sorted.every((place, index) => place.id === this.places[index].id && place.kind === this.places[index].kind);
-    this.places = sorted;
     this.hour = hour;
-    if (!sameMarkers) this.createPlaceMarkers();
+    const incoming = new Map(places.map((place) => [place.id, place]));
+    const keepsMarkers =
+      this.places.length > 0 &&
+      incoming.size >= this.places.length &&
+      this.places.every((place) => incoming.get(place.id)?.kind === place.kind);
+    let added = 0;
+    if (keepsMarkers) {
+      const known = new Set(this.places.map((place) => place.id));
+      const extra = [...incoming.values()].filter((place) => !known.has(place.id)).sort(byDrawOrder);
+      const first = this.places.length;
+      this.places = [...this.places.map((place) => incoming.get(place.id)!), ...extra];
+      added = extra.length;
+      if (added) this.addPlaceMarkers(first);
+    } else {
+      this.places = [...incoming.values()].sort(byDrawOrder);
+      this.placeLayer.clearLayers();
+      this.appliedStyles = [];
+      this.markers = [];
+      this.addPlaceMarkers(0);
+    }
     this.computePlaceStyles();
     this.restylePlaces();
-    if (sameMarkers) this.drawPlacePins();
+    if (keepsMarkers && !added) this.drawPlacePins();
     else this.drawOverlays();
   }
 
-  private createPlaceMarkers(): void {
-    this.placeLayer.clearLayers();
-    this.appliedStyles = [];
-    this.markers = this.places.map((place, index) => {
+  private addPlaceMarkers(first: number): void {
+    for (let index = first; index < this.places.length; index++) {
+      const place = this.places[index];
       const marker = L.circleMarker([place.lat, place.lon], {
         renderer: this.dataRenderer,
         radius: PLACE_KINDS[place.kind].radius,
@@ -415,8 +430,8 @@ export class MapView {
       );
       marker.on('click', () => this.openPlacePopup(this.places[index]));
       marker.addTo(this.placeLayer);
-      return marker;
-    });
+      this.markers.push(marker);
+    }
   }
 
   private computePlaceStyles(): void {
