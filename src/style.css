@@ -389,20 +389,6 @@ button.on {
   min-width: 0;
 }
 
-.checklist {
-  margin-top: 8px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-  font-size: 13px;
-}
-
-.checklist label {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-
 .muted {
   color: var(--muted);
 }
@@ -1283,4 +1269,77 @@ body.policy-page {
 .pin-delete:focus-visible {
   color: var(--error);
   border-color: var(--error);
+}
+
+#map.province-pickable {
+  cursor: pointer;
+}
+
+.province-tooltip {
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.province-tooltip .muted {
+  font-weight: 400;
+}
+
+.selection-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.selection-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selection-list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selection-remove:hover,
+.selection-remove:focus-visible {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.popup-actions .popup-action {
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.small-button[hidden] {
+  display: none;
+}
+
+.small-button {
+  padding: 2px 8px;
+  font-size: 12px;
 }

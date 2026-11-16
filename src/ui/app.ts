@@ -1,9 +1,9 @@
 import { describeError } from '../api/http';
 import { randomId } from '../id';
-import { OverpassUnavailableError } from '../api/overpass';
 import { COLOR_VARIABLES, HOURS_PER_DAY, RANGE, SEED_SESSIONS, type ColorVariable } from '../config';
 import { loadSeedSession } from '../data/seed';
-import { ensureNeighbors, loadRange, refreshProvinceList, type DaySpan, type RangeLoadResult } from '../data/loader';
+import { ensureProvinceGeodata, fetchProvinceOverview, syncProvinceIndex } from '../data/geodata';
+import { loadRange, type DaySpan, type RangeLoadResult } from '../data/loader';
 import { ECLIPSES, eclipseById, type Eclipse } from '../eclipses/data';
 import { sightLine, type SightLine } from '../eclipses/sightline';
 import type { ImportResult } from '../io/import';
@@ -45,8 +45,13 @@ function defaultSessionName(isoTime: string): string {
 
 const LOCATE_ICON =
   '<svg viewBox="0 0 16 16" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15"/></svg>';
+const POSITION_COMMIT_DELAY_MS = 150;
+const CLEAR_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 const TRASH_ICON =
   '<svg viewBox="0 0 16 16" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"/></svg>';
+
+type LoadMode = 'load' | 'add' | 'reload';
 
 export class App {
   private readonly status = new StatusBar();
@@ -59,7 +64,6 @@ export class App {
   private readonly map: MapView;
   private state: Settings;
   private provinceList: ProvinceRecord[] = [];
-  private neighborIds: number[] = [];
   private savedDays = new Map<string, number[]>();
   private rangeDays: string[] = [];
   private rangeRecords = new Map<string, ForecastRecord[]>();
@@ -71,6 +75,11 @@ export class App {
   private busy = false;
   private session: Session | null = null;
   private savedFlashTimer: number | undefined;
+  private mapHintShown = false;
+  private pendingPosition: number | null = null;
+  private positionFrame = 0;
+  private positionCommitTimer: number | undefined;
+  private eclipseSlotCache: { key: string; slot: { day: string; hour: number } | null } | null = null;
 
   private readonly ui = {
     rangeFrom: byId<HTMLInputElement>('range-from'),
@@ -89,9 +98,8 @@ export class App {
     hourNext: byId<HTMLButtonElement>('hour-next'),
     clock: byId('clock'),
     eclipseHour: byId<HTMLButtonElement>('eclipse-hour'),
-    province: byId<HTMLSelectElement>('province'),
-    refreshProvinces: byId<HTMLButtonElement>('refresh-provinces'),
-    neighbors: byId('neighbors'),
+    selection: byId('selection'),
+    selectionClear: byId<HTMLButtonElement>('selection-clear'),
     sessionName: byId<HTMLInputElement>('session-name'),
     sessionSave: byId<HTMLButtonElement>('session-save'),
     sessionPicker: byId<HTMLButtonElement>('session-picker'),
@@ -129,6 +137,10 @@ export class App {
       onRemovePin: (pin) => this.guard(() => this.removePin(pin)),
       onPinMoved: (pin, lat, lon) => this.guard(() => this.movePin(pin, lat, lon)),
       onPinSelected: (pin) => this.selectPin(pin.id),
+      onProvinceToggled: (id) => this.guard(() => this.toggleProvince(id)),
+      onProvinceHovered: () => this.showMapHint(),
+      onReloadProvince: (id) => this.guard(() => this.reloadProvince(id)),
+      isBusy: () => this.busy,
     });
   }
 
@@ -184,7 +196,7 @@ export class App {
     );
     this.ui.eclipse.replaceChildren(...this.eclipseOptions(this.state.eclipseId));
     this.ui.showOutlines.checked = this.state.showOutlines;
-    this.map.setOutlinesVisible(this.state.showOutlines);
+    this.map.setOverviewVisible(this.state.showOutlines);
     this.renderTabs();
     this.pinList = await pins.all();
     await this.showStoredProvinces();
@@ -194,12 +206,21 @@ export class App {
     this.map.fitToContent();
     await this.restoreSession();
     this.guard(() => this.runSeeds());
-    this.guard(() => (this.provinceList.length ? this.renderNeighbors() : this.loadProvinceList(true)));
+    this.guard(() => this.loadProvinceList());
+    this.guard(() => this.loadOverview());
+  }
+
+  private async loadOverview(): Promise<void> {
+    try {
+      this.map.setProvinceShapes(await fetchProvinceOverview());
+    } catch (error) {
+      this.status.show(`Could not load the province map (${describeError(error)}). The Province search still works.`, 'warning');
+    }
   }
 
   private async showStoredProvinces(): Promise<void> {
     this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    this.renderProvinceSelect();
+    this.renderSelectionList();
   }
 
   private bindControls(): void {
@@ -210,11 +231,12 @@ export class App {
     ui.variable.addEventListener('change', () => this.guard(() => this.changeVariable(ui.variable.value)));
     ui.eclipse.addEventListener('change', () => this.guard(() => this.changeEclipse(ui.eclipse.value || null)));
     ui.showOutlines.addEventListener('change', () => {
-      this.map.setOutlinesVisible(ui.showOutlines.checked);
+      this.map.setOverviewVisible(ui.showOutlines.checked);
       this.guard(() => this.update({ showOutlines: ui.showOutlines.checked }));
     });
     ui.theme.addEventListener('click', () => this.guard(() => this.toggleTheme()));
-    ui.hour.addEventListener('input', () => this.guard(() => this.changePosition(Number(ui.hour.value))));
+    ui.hour.addEventListener('input', () => this.schedulePosition(Number(ui.hour.value)));
+    ui.hour.addEventListener('change', () => this.guard(() => this.flushPosition()));
     ui.hourPrev.addEventListener('click', () => this.guard(() => this.changePosition(this.position - 1)));
     ui.hourNext.addEventListener('click', () => this.guard(() => this.changePosition(this.position + 1)));
     ui.eclipseHour.addEventListener('click', () => {
@@ -234,8 +256,7 @@ export class App {
         this.guard(() => this.selectTab(next.dataset.tab as Settings['sidebarTab']));
       });
     });
-    ui.province.addEventListener('change', () => this.guard(() => this.changeProvince(Number(ui.province.value) || null)));
-    ui.refreshProvinces.addEventListener('click', () => this.guard(() => this.loadProvinceList(true)));
+    ui.selectionClear.addEventListener('click', () => this.guard(() => this.clearSelection()));
     ui.exportSession.addEventListener('click', () => this.guard(() => this.exportSession()));
     ui.sessionName.addEventListener('input', () => this.guard(() => this.update({ sessionName: ui.sessionName.value })));
     ui.sessionName.addEventListener('keydown', (event) => {
@@ -288,11 +309,12 @@ export class App {
   private setBusy(busy: boolean): void {
     this.busy = busy;
     const ui = this.ui;
-    [ui.load, ui.rangeFrom, ui.rangeTo, ui.province, ui.refreshProvinces, ui.importFile, ui.exportSession].forEach(
+    [ui.load, ui.rangeFrom, ui.rangeTo, ui.importFile, ui.exportSession].forEach(
       (control) => (control.disabled = busy),
     );
     this.sessionPicker.syncBusy();
-    ui.neighbors.querySelectorAll('input').forEach((input) => (input.disabled = busy));
+    ui.selectionClear.disabled = busy;
+    ui.selection.querySelectorAll('button').forEach((button) => (button.disabled = busy));
     ui.load.classList.toggle('loading', busy);
     ui.load.replaceChildren(...(busy ? [element('span', { className: 'spinner' }), 'Loading…'] : ['Load']));
   }
@@ -307,119 +329,118 @@ export class App {
     }
   }
 
-  private async loadProvinceList(forceNetwork: boolean): Promise<void> {
-    this.provinceList = await provinces.all();
-    if (forceNetwork || this.provinceList.length === 0) {
+  private async loadProvinceList(): Promise<void> {
+    try {
+      await syncProvinceIndex();
+    } catch (error) {
+      const stored = (await provinces.all()).length;
+      this.status.show(
+        stored
+          ? `Could not refresh the province list (${describeError(error)}). Using the saved one.`
+          : `Could not load the province list: ${describeError(error)}`,
+        stored ? 'warning' : 'error',
+        { label: 'Retry', run: () => this.guard(() => this.loadProvinceList()) },
+      );
+    }
+    this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    this.renderSelectionList();
+    await this.ensureSelectedGeodata();
+  }
+
+  private async ensureSelectedGeodata(): Promise<void> {
+    const missing: string[] = [];
+    for (const province of this.selectedProvinces()) {
       try {
-        this.status.show('Downloading the list of Spanish provinces from Overpass…');
-        this.provinceList = await refreshProvinceList(this.status.progress);
-        this.status.show(`Province list saved: ${this.provinceList.length} provinces.`);
+        await ensureProvinceGeodata(province);
       } catch (error) {
-        this.status.show(this.networkErrorMessage('Could not download the province list', error), 'error', {
-          label: 'Retry',
-          run: () => this.guard(() => this.loadProvinceList(true)),
-        });
+        missing.push(`${province.name} (${describeError(error)})`);
       }
     }
-    this.provinceList.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    this.renderProvinceSelect();
-    this.guard(() => this.renderNeighbors());
-  }
-
-  private networkErrorMessage(context: string, error: unknown): string {
-    if (error instanceof OverpassUnavailableError) {
-      return `${context}: every Overpass server failed (${error.failures.join(' · ')}). Saved data and imported files still work.`;
+    if (missing.length) {
+      this.status.show(`Could not load the places and outline of ${missing.join(', ')}.`, 'error', {
+        label: 'Retry',
+        run: () => this.guard(() => this.ensureSelectedGeodata()),
+      });
     }
-    return `${context}: ${describeError(error)}`;
+    await this.renderDay();
   }
 
-  private renderProvinceSelect(): void {
-    const placeholder = this.provinceList.length ? 'Choose a province…' : 'No provinces saved yet';
-    this.ui.province.replaceChildren(
-      option('', placeholder, this.state.provinceId === null),
-      ...this.provinceList.map((province) =>
-        option(String(province.osmId), province.name, province.osmId === this.state.provinceId),
-      ),
+  private renderSelectionList(): void {
+    const selected = this.selectedProvinces();
+    this.ui.selectionClear.hidden = selected.length < 2;
+    if (!selected.length) {
+      this.ui.selection.replaceChildren(
+        element('li', { className: 'muted small', textContent: 'None. Click a province on the map to select it.' }),
+      );
+      return;
+    }
+    this.ui.selection.replaceChildren(
+      ...selected.map((province) => {
+        const remove = element('button', {
+          type: 'button',
+          className: 'icon-button pin-icon selection-remove',
+          title: `Remove ${province.name} from selection`,
+          disabled: this.busy,
+        });
+        remove.setAttribute('aria-label', `Remove ${province.name} from selection`);
+        remove.innerHTML = CLEAR_ICON;
+        remove.addEventListener('click', () => this.guard(() => this.removeFromSelection(province.osmId)));
+        return element('li', {}, [element('span', { className: 'name', textContent: province.name }), remove]);
+      }),
     );
+  }
+
+  private refuseWhileBusy(): boolean {
+    if (this.busy) this.status.show('Wait for the current load to finish, or cancel it, before changing the selection.', 'warning');
+    return this.busy;
+  }
+
+  private async changeSelection(provinceIds: number[]): Promise<void> {
+    await this.update({ provinceIds });
+    this.renderSelectionList();
+    this.renderSelectionState();
+    await this.renderDay();
+  }
+
+  private async clearSelection(): Promise<void> {
+    if (this.refuseWhileBusy()) return;
+    await this.changeSelection([]);
+  }
+
+  private async removeFromSelection(osmId: number): Promise<void> {
+    if (this.refuseWhileBusy()) return;
+    await this.changeSelection(this.state.provinceIds.filter((id) => id !== osmId));
+  }
+
+  private async toggleProvince(osmId: number): Promise<void> {
+    if (this.state.provinceIds.includes(osmId)) await this.removeFromSelection(osmId);
+    else await this.addToSelection(osmId);
+  }
+
+  private showMapHint(): void {
+    if (this.mapHintShown || this.busy) return;
+    this.mapHintShown = true;
+    this.status.show('Right-click (long-press on touch) for Add pin and Reload.');
+  }
+
+  private async addToSelection(osmId: number): Promise<void> {
+    if (this.refuseWhileBusy()) return;
+    const province = this.provinceById(osmId);
+    if (!province) return;
+    if (!this.state.provinceIds.includes(osmId)) await this.changeSelection([...this.state.provinceIds, osmId]);
+    await this.ensureSelectedGeodata();
+    await this.runLoad([province], 'add', () => this.addToSelection(osmId));
   }
 
   private provinceById(osmId: number): ProvinceRecord | undefined {
     return this.provinceList.find((province) => province.osmId === osmId);
   }
 
-  private async renderNeighbors(): Promise<void> {
-    const province = this.state.provinceId !== null ? this.provinceById(this.state.provinceId) : undefined;
-    this.neighborIds = [];
-    if (!province) {
-      this.ui.neighbors.replaceChildren();
-      return;
-    }
-    const needsNetwork = !province.neighborIds;
-    if (needsNetwork) {
-      this.ui.neighbors.replaceChildren(
-        element('span', { className: 'muted small', textContent: `Finding the neighbours of ${province.name}…` }),
-      );
-    }
-    const stillSelected = () => this.state.provinceId === province.osmId;
-    let neighborIds: number[];
-    try {
-      neighborIds = await ensureNeighbors(province, this.status.progress);
-      province.neighborIds = neighborIds;
-      if (!stillSelected()) return;
-      if (needsNetwork) this.status.show(`Neighbours of ${province.name} saved: ${neighborIds.length}.`);
-    } catch (error) {
-      if (!stillSelected()) return;
-      this.status.show(this.networkErrorMessage(`Could not find the neighbours of ${province.name}`, error), 'error', {
-        label: 'Retry',
-        run: () => this.guard(() => this.renderNeighbors()),
-      });
-      this.ui.neighbors.replaceChildren(
-        element('span', { className: 'muted small', textContent: 'Neighbours unavailable. Load still works for the province itself.' }),
-      );
-      return;
-    }
-    this.neighborIds = neighborIds;
-    this.renderSelectionState();
-    const neighbors = this.neighborIds
-      .map((id) => this.provinceById(id))
-      .filter((neighbor): neighbor is ProvinceRecord => Boolean(neighbor))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    this.ui.neighbors.replaceChildren(
-      ...neighbors.map((neighbor) => {
-        const checkbox = element('input', {
-          type: 'checkbox',
-          checked: this.state.neighborIds.includes(neighbor.osmId),
-          disabled: this.busy,
-        });
-        checkbox.addEventListener('change', () => this.guard(() => this.toggleNeighbor(neighbor.osmId, checkbox.checked)));
-        return element('label', {}, [checkbox, neighbor.name]);
-      }),
-    );
-  }
-
   private selectedProvinces(): ProvinceRecord[] {
-    if (this.state.provinceId === null) return [];
-    const main = this.provinceById(this.state.provinceId);
-    const neighbors = this.state.neighborIds
-      .filter((id) => this.neighborIds.includes(id))
+    return this.state.provinceIds
       .map((id) => this.provinceById(id))
-      .filter((province): province is ProvinceRecord => Boolean(province));
-    return main ? [main, ...neighbors] : [];
-  }
-
-  private async changeProvince(osmId: number | null): Promise<void> {
-    await this.update({ provinceId: osmId, neighborIds: [] });
-    this.neighborIds = [];
-    await this.renderDay();
-    this.guard(() => this.renderNeighbors());
-  }
-
-  private async toggleNeighbor(osmId: number, checked: boolean): Promise<void> {
-    const neighborIds = checked
-      ? [...new Set([...this.state.neighborIds, osmId])]
-      : this.state.neighborIds.filter((id) => id !== osmId);
-    await this.update({ neighborIds });
-    this.renderSelectionState();
+      .filter((province): province is ProvinceRecord => Boolean(province))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }
 
   private isAllowedDay(day: string): boolean {
@@ -518,10 +539,7 @@ export class App {
   private dayCoverage(day: string): { level: 'full' | 'partial' | 'empty'; stored: string[]; missing: string[] } {
     const storedIds = this.savedDays.get(day) ?? [];
     const selected = this.selectedProvinces();
-    const name = (osmId: number) => this.provinceById(osmId)?.name ?? String(osmId);
-    if (!selected.length) {
-      return { level: storedIds.length ? 'full' : 'empty', stored: storedIds.map(name), missing: [] };
-    }
+    if (!selected.length) return { level: 'empty', stored: [], missing: [] };
     const stored = selected.filter((province) => storedIds.includes(province.osmId)).map((province) => province.name);
     const missing = selected.filter((province) => !storedIds.includes(province.osmId)).map((province) => province.name);
     return { level: missing.length === 0 ? 'full' : stored.length ? 'partial' : 'empty', stored, missing };
@@ -577,20 +595,62 @@ export class App {
   }
 
   private async changePosition(position: number): Promise<void> {
+    this.cancelScheduledPosition();
+    this.applyPosition(position);
+    this.ui.hour.value = String(this.position);
+    await this.commitPosition();
+  }
+
+  private schedulePosition(position: number): void {
+    this.pendingPosition = position;
+    if (this.positionFrame) return;
+    this.positionFrame = requestAnimationFrame(() => {
+      this.positionFrame = 0;
+      const next = this.pendingPosition;
+      this.pendingPosition = null;
+      if (next === null) return;
+      this.applyPosition(next);
+      clearTimeout(this.positionCommitTimer);
+      this.positionCommitTimer = window.setTimeout(() => this.guard(() => this.commitPosition()), POSITION_COMMIT_DELAY_MS);
+    });
+  }
+
+  private cancelScheduledPosition(): void {
+    if (this.positionFrame) cancelAnimationFrame(this.positionFrame);
+    this.positionFrame = 0;
+    this.pendingPosition = null;
+    clearTimeout(this.positionCommitTimer);
+    this.positionCommitTimer = undefined;
+  }
+
+  private async flushPosition(): Promise<void> {
+    const pending = this.pendingPosition;
+    this.cancelScheduledPosition();
+    if (pending !== null) this.applyPosition(pending);
+    await this.commitPosition();
+  }
+
+  private applyPosition(position: number): void {
     const clamped = Math.min(this.lastPosition, Math.max(0, Math.round(position)));
     const day = this.rangeDays[Math.floor(clamped / HOURS_PER_DAY)];
     const hour = clamped % HOURS_PER_DAY;
     const dayChanged = day !== this.day;
-    await this.update({ day, hour });
-    this.ui.hour.value = String(clamped);
+    this.state = { ...this.state, day, hour };
     if (dayChanged) {
+      this.showDayData();
       this.renderCoverage();
-      await this.renderDay();
-      return;
+    } else {
+      this.map.setHour(hour);
     }
-    this.map.setHour(hour);
     this.renderClock();
+  }
+
+  private async commitPosition(): Promise<void> {
+    clearTimeout(this.positionCommitTimer);
+    this.positionCommitTimer = undefined;
     this.renderPanels();
+    this.renderDaySummary();
+    await this.update({});
   }
 
   private async changeVariable(key: string): Promise<void> {
@@ -618,24 +678,32 @@ export class App {
     const token = ++this.renderToken;
     const provinceRecords = new Map((await provinces.all()).map((record) => [record.osmId, record]));
     if (token !== this.renderToken) return;
-    this.records = this.rangeRecords.get(this.day) ?? [];
-    this.places = this.records.flatMap((record) =>
-      record.places.map((place) => ({ ...place, provinceName: record.provinceName })),
-    );
-    const outlineIds = new Set([
-      ...this.records.map((record) => record.provinceId),
-      ...this.selectedProvinces().map((province) => province.osmId),
-    ]);
+    this.showDayData();
+    const outlineIds = new Set(this.selectedProvinces().map((province) => province.osmId));
     const outlines = [...outlineIds].flatMap((id) => {
       const record = provinceRecords.get(id);
       return record?.outline ? [{ name: record.name, outline: record.outline }] : [];
     });
-    this.map.setHour(this.state.hour);
-    this.map.setPlaces(this.places);
     this.map.setOutlines(outlines);
+    this.map.setSelectedProvinces(outlineIds);
     this.renderClock();
     this.renderPanels();
     this.renderSelectionState();
+  }
+
+  private showDayData(): void {
+    const selectedIds = new Set(this.selectedProvinces().map((province) => province.osmId));
+    const dayPlaces: RenderedPlace[] = [];
+    this.records = [];
+    this.places = [];
+    for (const record of this.rangeRecords.get(this.day) ?? []) {
+      const places = record.places.map((place) => ({ ...place, provinceName: record.provinceName }));
+      dayPlaces.push(...places);
+      if (!selectedIds.has(record.provinceId)) continue;
+      this.records.push(record);
+      this.places.push(...places);
+    }
+    this.map.setPlaces(this.places, this.state.hour, dayPlaces);
   }
 
   private renderDaySummary(): void {
@@ -647,7 +715,7 @@ export class App {
         `${this.day}: ${this.records.map((record) => record.provinceName).join(', ')} · ${this.places.length} places · ${sources.join(', ')}`,
       );
     } else {
-      parts.push(`${this.day}: nothing saved yet.`);
+      parts.push(selected.length ? `${this.day}: nothing saved yet for the selected provinces.` : `${this.day}: no province selected.`);
     }
     if (!selected.length) {
       parts.push('Choose a province to download data.');
@@ -690,11 +758,14 @@ export class App {
       this.pinList.find((candidate) => candidate.line) ??
       this.pinList[0];
     if (!pin || !eclipse) return null;
+    const key = `${eclipse.id}|${pin.lat}|${pin.lon}|${this.rangeDays[0]}|${this.rangeDays.at(-1)}`;
+    if (this.eclipseSlotCache?.key === key) return this.eclipseSlotCache.slot;
     const { maximum } = sightLine(eclipse, pin.lat, pin.lon);
     const nearestHourMs = Math.round(maximum.utcMs / HOUR_MS) * HOUR_MS;
     const day = isoDay(nearestHourMs);
-    if (!this.rangeDays.includes(day)) return null;
-    return { day, hour: (nearestHourMs - dayStartMs(day)) / HOUR_MS };
+    const slot = this.rangeDays.includes(day) ? { day, hour: (nearestHourMs - dayStartMs(day)) / HOUR_MS } : null;
+    this.eclipseSlotCache = { key, slot };
+    return slot;
   }
 
   private renderPanels(): void {
@@ -706,12 +777,24 @@ export class App {
   }
 
   private async loadSelected(): Promise<void> {
+    const selected = this.selectedProvinces();
+    if (!selected.length) {
+      this.status.show('Choose a province first: click it on the map or type it in Province.', 'warning');
+      return;
+    }
+    await this.runLoad(selected, 'load', () => this.loadSelected());
+  }
+
+  private async reloadProvince(osmId: number): Promise<void> {
+    if (this.refuseWhileBusy()) return;
+    const province = this.provinceById(osmId);
+    if (!province) return;
+    await this.runLoad([province], 'reload', () => this.reloadProvince(osmId));
+  }
+
+  private async runLoad(selected: ProvinceRecord[], mode: LoadMode, retryLoad: () => Promise<void>): Promise<void> {
+    const overwrite = mode === 'reload';
     await this.runExclusive(async () => {
-      const selected = this.selectedProvinces();
-      if (!selected.length) {
-        this.status.show('Choose a province first.', 'warning');
-        return;
-      }
       const range = this.range;
       const label = range.first === range.last ? range.first : `${range.first} – ${range.last}`;
       this.status.show(`Loading ${label}…`);
@@ -720,30 +803,37 @@ export class App {
       overlay.open(label, selected.length);
       let result: RangeLoadResult;
       try {
-        result = await loadRange(range, selected, overlay, cancel.signal);
+        result = await loadRange(range, selected, overlay, cancel.signal, overwrite);
       } finally {
         overlay.close();
       }
       this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
       await this.reloadRange();
-      this.map.fitToContent();
+      if (mode === 'load') this.map.fitToContent();
       const messages: string[] = [];
       if (result.downloadedPairs) {
         messages.push(`Downloaded and saved ${result.downloadedPairs} day × province pair(s) for ${result.fromNetwork.join(', ')}.`);
       }
       if (result.storedPairs) messages.push(`${result.storedPairs} pair(s) already saved, no network used.`);
-      if (result.outsideWindowPairs) {
+      if (result.outsideWindowPairs && overwrite) {
+        const window = openMeteoWindow();
+        const outside = this.rangeDays.filter((day) => !isInWindow(day, window));
+        const ids = selected.map((province) => province.osmId);
+        const kept = outside.filter((day) => ids.every((id) => this.savedDays.get(day)?.includes(id)));
+        const empty = outside.filter((day) => !kept.includes(day));
+        if (kept.length) messages.push(`${kept.join(', ')} ${kept.length === 1 ? 'is' : 'are'} outside the forecast window, kept stored data.`);
+        if (empty.length) messages.push(`${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} outside the forecast window and not stored.`);
+      } else if (result.outsideWindowPairs) {
         messages.push(`${result.outsideWindowPairs} missing pair(s) are outside the Open-Meteo window and were skipped.`);
       }
-      messages.push(...result.warnings);
       result.failures.forEach((failure) => messages.push(`${failure.provinceName} failed: ${failure.message}`));
       if (result.cancelled.length) messages.push(`Cancelled: ${result.cancelled.join(', ')} (finished days are kept).`);
       const level = result.failures.length
         ? 'error'
-        : result.warnings.length || result.cancelled.length || result.outsideWindowPairs
+        : result.cancelled.length || result.outsideWindowPairs
           ? 'warning'
           : 'info';
-      const retry = result.failures.length ? { label: 'Retry', run: () => this.guard(() => this.loadSelected()) } : null;
+      const retry = result.failures.length ? { label: 'Retry', run: () => this.guard(retryLoad) } : null;
       this.status.show(messages.join(' ') || 'Nothing to load.', level, retry);
     });
   }
@@ -757,8 +847,7 @@ export class App {
       name: this.sessionDisplayName(),
       rangeFrom: this.range.first,
       rangeTo: this.range.last,
-      provinceId: this.state.provinceId,
-      neighborIds: [...this.state.neighborIds].sort((a, b) => a - b),
+      provinceIds: [...this.state.provinceIds].sort((a, b) => a - b),
       variable: this.state.variable,
       eclipseId: this.state.eclipseId,
       day: this.day,
@@ -772,8 +861,7 @@ export class App {
       name: session.name,
       rangeFrom: session.rangeFrom,
       rangeTo: session.rangeTo,
-      provinceId: session.provinceId,
-      neighborIds: [...session.neighborIds].sort((a, b) => a - b),
+      provinceIds: [...session.provinceIds].sort((a, b) => a - b),
       variable: session.variable,
       eclipseId: session.eclipseId ?? null,
       pins: [...session.pins]
@@ -854,7 +942,7 @@ export class App {
 
   private async afterSharedDataChanged(): Promise<void> {
     this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    this.renderProvinceSelect();
+    this.renderSelectionList();
     await this.reloadRange();
   }
 
@@ -865,12 +953,10 @@ export class App {
     this.pinList = [...session.pins].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     this.selectedPinId = null;
     this.session = session;
-    this.neighborIds = [];
     await this.update({
       activeSessionId: session.id,
       sessionName: session.name,
-      provinceId: session.provinceId,
-      neighborIds: session.neighborIds,
+      provinceIds: [...session.provinceIds],
       variable: session.variable,
       eclipseId: session.eclipseId ?? null,
       day: session.day,
@@ -880,7 +966,7 @@ export class App {
     this.ui.variable.value = this.variable.key;
     this.ui.eclipse.replaceChildren(...this.eclipseOptions(this.state.eclipseId));
     this.map.setVariable(this.variable);
-    this.renderProvinceSelect();
+    this.renderSelectionList();
     this.savedDays = await forecasts.savedProvinceIdsByDay();
     const problem = this.rangeProblem(session.rangeFrom, session.rangeTo);
     if (problem) {
@@ -892,7 +978,8 @@ export class App {
     }
     this.renderPins();
     this.map.fitToContent();
-    this.guard(() => this.renderNeighbors());
+    this.renderSelectionList();
+    this.guard(() => this.ensureSelectedGeodata());
   }
 
   private async switchSession(id: string): Promise<void> {
@@ -949,8 +1036,7 @@ export class App {
       session: {
         name: working.name,
         range: { from: working.rangeFrom, to: working.rangeTo },
-        provinceId: working.provinceId,
-        neighborIds: working.neighborIds,
+        provinceIds: working.provinceIds,
         variable: working.variable,
         eclipseId: working.eclipseId ?? null,
       },
@@ -971,7 +1057,7 @@ export class App {
 
   private async afterImport(result: ImportResult): Promise<void> {
     this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    this.renderProvinceSelect();
+    this.renderSelectionList();
     this.pinList = await pins.all();
     this.renderPins();
     this.savedDays = await forecasts.savedProvinceIdsByDay();

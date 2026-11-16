@@ -1,6 +1,6 @@
 # APIs and limits
 
-Every call is made from the browser. None of the APIs needs a key.
+Every call is made from the browser. None of the APIs needs a key. The only third-party APIs are Open-Meteo and the Esri basemap.
 
 ## Open-Meteo forecast (`src/api/openmeteo.ts`)
 
@@ -26,26 +26,12 @@ Every call is made from the browser. None of the APIs needs a key.
 | visibility | 5, 10, 20, 40 km | more is better (ramp inverted) |
 | precipitation_probability | 5, 20, 50, 75 % | more is worse |
 
-## Overpass (`src/api/overpass.ts`)
+## Static geodata (`src/data/geodata.ts`)
 
-- **Mirrors, in order:** `overpass.kumi.systems`, `overpass.private.coffee`, `overpass-api.de`. The main server often answers 504, and on some days all three fail, which happened on 2026-11-15. Everything fetched is stored, and when all mirrors fail the status bar says so plainly. Stored and imported data keep working.
-- **Mirrors not used:**
-  - `overpass.openstreetmap.fr`: from some networks it answers 403 "only available to white-listed usages".
-  - `maps.mail.ru`: answers 504.
-  - `overpass.osm.ch`: covers Switzerland only.
-- **Client-side timeout per mirror.** A dead mirror fails over quickly instead of hanging. The timeout is 25 s for the province list and neighbours, and 120 s for the places of a province. The server-side `[timeout:]` is set 5 s below the client one.
-- **Feedback.** While a query runs, the status bar shows `Querying Overpass (mirror N/M: host, up to T s)…`. When every mirror fails, it shows each mirror's error and a **Retry** button.
-- **One query per province.** Asking for several provinces in one query runs past the timeout.
-- **Area id** = 3 600 000 000 + the relation id. Never use `area["name"=...]`: a name lookup has no index and times out. Areas are always addressed by id.
-- **Queries:**
-  - Province list: `admin_level=6` administrative relations inside Spain's area (relation 1311341), keeping those without an `ISO3166-2` tag or with an `ES-` one.
-  - Neighbours: the province's border ways, then the `admin_level=6` relations that use those ways (`rel(bw)`), filtered to the province list.
-  - Places: `node["place"~"^(city|town|village)$"]` inside the province's area.
-
-## Nominatim (`src/api/nominatim.ts`)
-
-- `/lookup?osm_ids=R<id>&polygon_geojson=1&polygon_threshold=0.004` returns the province outline already simplified. At a regional scale it can't be told apart from the raw outline, which runs to hundreds of KB.
-- At most one request per second, following the usage policy. The browser sends its own `Referer`.
+- Provinces, outlines and places are not fetched from any OpenStreetMap service. They are JSON files under `public/geodata/`, served from the same origin as the app and generated offline from the Geofabrik Spain and Canary Islands extracts (see [geodata.md](geodata.md)).
+- `geodata/index.json` (5 KB) and `geodata/overview.json` (77 KB, 23 KB gzipped) are requested at every start with `cache: 'no-cache'`, so a new deploy is picked up; the overview is not stored in IndexedDB, so offline the map has no province layer, but the Province search works; `geodata/provinces/<relationId>.json` is requested when a province is selected or loaded, and only when the stored copy belongs to another `osmTimestamp`.
+- Timeout 30 s (`GEODATA.timeoutMs`). If the index fails the app keeps the stored province list; if a province file fails and its places are stored, they are used.
+- Overpass and Nominatim were used before. They were dropped because the public Overpass mirrors often all failed at once (on 2026-11-15, for example) and Nominatim's usage policy limits clients to one request per second.
 
 ## Basemap
 

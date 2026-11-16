@@ -44,22 +44,21 @@
       <div class="body">
         <aside class="sidebar">
           <div class="tabs" role="tablist" aria-label="Sidebar">
-            <button type="button" role="tab" id="tab-provinces" aria-controls="panel-provinces" data-tab="provinces">Provinces &amp; pins</button>
+            <button type="button" role="tab" id="tab-provinces" aria-controls="panel-provinces" data-tab="provinces">Data &amp; pins</button>
             <button type="button" role="tab" id="tab-places" aria-controls="panel-places" data-tab="places">Places</button>
           </div>
           <div class="tab-panel" role="tabpanel" id="panel-provinces" aria-labelledby="tab-provinces" tabindex="0">
             <section>
-              <h2>Province</h2>
-              <div class="row">
-                <select id="province"></select>
-                <button id="refresh-provinces" title="Download the province list again from Overpass">↻</button>
+              <div class="section-head">
+                <h2>Selected provinces</h2>
+                <button type="button" id="selection-clear" class="small-button" title="Remove every province from the selection" hidden>Clear all</button>
               </div>
-              <label class="option-check"><input type="checkbox" id="show-outlines" /> Show province outlines</label>
-              <div id="neighbors" class="checklist"></div>
+              <ul id="selection" class="selection-list"></ul>
             </section>
             <section>
               <h2>Day data</h2>
               <div id="day-summary" class="muted small"></div>
+              <label class="option-check"><input type="checkbox" id="show-outlines" /> Show all province borders</label>
               <div class="coverage-legend muted small" aria-label="Coverage bar colours">
                 <span style="--swatch: var(--surface)">No data</span>
                 <span style="--swatch: var(--ramp-1)">Some provinces</span>
@@ -68,7 +67,7 @@
             </section>
             <section>
               <h2>Pins</h2>
-              <div class="muted small">Click the map, or a place's popup, to add a pin. Drag a pin to move it.</div>
+              <div class="muted small">Right-click the map (long-press on touch), or use a place's popup, to add a pin. Drag a pin to move it.</div>
               <div id="pins" class="pins"></div>
             </section>
           </div>

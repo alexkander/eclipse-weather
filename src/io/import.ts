@@ -5,7 +5,7 @@ import { randomId } from '../id';
 import { forecasts, pins, places, provinces, sessions } from '../store/repository';
 import { isIsoDay } from '../time';
 import { placeIdFor, type ForecastPlace, type ForecastRecord, type Pin, type Place, type Series, type Session } from '../types';
-import { BACKUP_FORMAT, BACKUP_VERSION, DAY_FORMAT, DAY_VERSION } from './format';
+import { BACKUP_FORMAT, BACKUP_VERSION, DAY_FORMAT, DAY_VERSION, LEGACY_BACKUP_VERSION } from './format';
 
 export class ImportError extends Error {
   constructor(message: string) {
@@ -23,7 +23,7 @@ export interface ImportedProvince {
 
 export interface ParsedFile {
   fileName: string;
-  kind: 'day v1' | 'backup v2';
+  kind: 'day v1' | 'backup v2' | 'backup v3';
   provinces: ImportedProvince[];
   forecasts: ForecastRecord[];
   pins: Pin[];
@@ -34,8 +34,7 @@ export interface ParsedSession {
   name: string;
   rangeFrom: string;
   rangeTo: string;
-  provinceId: number | null;
-  neighborIds: number[];
+  provinceIds: number[];
   variable: string;
   eclipseId: string | null;
 }
@@ -190,23 +189,25 @@ function readSession(raw: Json, fileName: string, records: ForecastRecord[]): Pa
   const rangeFrom = isIsoDay(range.from) ? range.from : days[0];
   const rangeTo = isIsoDay(range.to) ? range.to : days.at(-1);
   assert(rangeFrom && rangeTo && rangeFrom <= rangeTo, '"session.range" must be a valid range of UTC days');
-  assert(
-    raw.neighborIds === undefined || (Array.isArray(raw.neighborIds) && raw.neighborIds.every(isFiniteNumber)),
-    '"session.neighborIds" must be an array of numbers',
-  );
+  const ids = (value: unknown, field: string): number[] => {
+    assert(value === undefined || (Array.isArray(value) && value.every(isFiniteNumber)), `"session.${field}" must be an array of numbers`);
+    return (value as number[] | undefined) ?? [];
+  };
+  const provinceIds = Array.isArray(raw.provinceIds)
+    ? ids(raw.provinceIds, 'provinceIds')
+    : [...(isFiniteNumber(raw.provinceId) ? [raw.provinceId] : []), ...ids(raw.neighborIds, 'neighborIds')];
   const variable = COLOR_VARIABLES.find((candidate) => candidate.key === raw.variable)?.key ?? COLOR_VARIABLES[0].key;
   return {
     name: isNonEmptyString(raw.name) ? raw.name : fileName.replace(/\.json$/i, ''),
     rangeFrom,
     rangeTo,
-    provinceId: isFiniteNumber(raw.provinceId) ? raw.provinceId : null,
-    neighborIds: (raw.neighborIds as number[] | undefined) ?? [],
+    provinceIds: [...new Set(provinceIds)],
     variable,
     eclipseId: typeof raw.eclipseId === 'string' && eclipseById(raw.eclipseId) ? raw.eclipseId : null,
   };
 }
 
-function parseBackupV2(data: Json, fileName: string): ParsedFile {
+function parseBackup(data: Json, fileName: string, kind: 'backup v2' | 'backup v3'): ParsedFile {
   assert(Array.isArray(data.provinces), '"provinces" must be an array');
   assert(Array.isArray(data.days), '"days" must be an array');
   assert(Array.isArray(data.pins), '"pins" must be an array');
@@ -251,7 +252,7 @@ function parseBackupV2(data: Json, fileName: string): ParsedFile {
   const parsedPins = data.pins.map((raw, index) => readPin(raw, `pins[${index}]`));
   assert(data.session === undefined || isObject(data.session), '"session" must be an object when present');
   const session = isObject(data.session) ? readSession(data.session, fileName, records) : null;
-  return { fileName, kind: 'backup v2', provinces: parsedProvinces, forecasts: records, pins: parsedPins, session };
+  return { fileName, kind, provinces: parsedProvinces, forecasts: records, pins: parsedPins, session };
 }
 
 export function parseImportText(text: string, fileName: string): ParsedFile {
@@ -267,8 +268,11 @@ export function parseImportText(text: string, fileName: string): ParsedFile {
     return parseDayV1(data, fileName);
   }
   if (data.format === BACKUP_FORMAT) {
-    assert(data.version === BACKUP_VERSION, `unsupported backup version ${String(data.version)}`);
-    return parseBackupV2(data, fileName);
+    assert(
+      data.version === BACKUP_VERSION || data.version === LEGACY_BACKUP_VERSION,
+      `unsupported backup version ${String(data.version)}`,
+    );
+    return parseBackup(data, fileName, data.version === LEGACY_BACKUP_VERSION ? 'backup v2' : 'backup v3');
   }
   throw new ImportError(`unknown format "${String(data.format)}"`);
 }
@@ -342,6 +346,7 @@ async function applyProvinces(plan: ImportPlan, overwrite: boolean): Promise<voi
     const keepOutline = existing?.outline && !(overwrite && incoming.outline);
     await provinces.update(incoming.osmId, existing?.name ?? incoming.name, {
       outline: keepOutline ? existing.outline : (incoming.outline ?? existing?.outline),
+      geodataTimestamp: keepOutline ? existing.geodataTimestamp : undefined,
     });
     if (incoming.places && incoming.places.length) {
       const storedPlaces = await places.get(incoming.osmId);
@@ -408,8 +413,7 @@ export async function importAsNewSession(file: ParsedFile, overwrite: boolean): 
     name: spec.name,
     rangeFrom: spec.rangeFrom,
     rangeTo: spec.rangeTo,
-    provinceId: spec.provinceId,
-    neighborIds: spec.neighborIds,
+    provinceIds: spec.provinceIds,
     variable: spec.variable,
     eclipseId: spec.eclipseId,
     day: eclipseDay ?? spec.rangeFrom,

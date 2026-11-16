@@ -13,12 +13,12 @@
     </header>
     <main class="policy">
       <h1>Privacy policy</h1>
-      <p class="muted">Last updated: <time id="policy-date" datetime="2026-11-15">November 15, 2026</time></p>
+      <p class="muted">Last updated: <time id="policy-date" datetime="2026-11-16">November 16, 2026</time></p>
       <p>
         Clear Sky for the Eclipse is a free web app that shows the cloud forecast along your line of sight to a solar eclipse.
         It has no accounts and no backend: everything you create stays in your browser. It measures traffic with a
-        privacy-friendly analytics tool that I host myself, and it loads data directly from the weather, map and
-        OpenStreetMap services listed below. This page explains what is processed and why.
+        privacy-friendly analytics tool that I host myself, and it loads data directly from the weather and map
+        services listed below. This page explains what is processed and why.
       </p>
 
       <h2>Who is responsible</h2>
@@ -88,27 +88,18 @@
           <a href="https://open-meteo.com/en/terms#privacy">Open-Meteo privacy policy</a>.
         </li>
         <li>
-          <strong>Nominatim</strong>, operated by the OpenStreetMap Foundation, United Kingdom: province boundaries. It
-          receives the OpenStreetMap ids of the provinces you load. The United Kingdom is covered by an adequacy decision
-          of the European Commission. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF Privacy Policy</a>.
-        </li>
-        <li>
-          <strong>Overpass API</strong> servers, which return the list of provinces, their neighbours and their places.
-          They receive the province areas being queried. The app asks the first server below and only moves to the next
-          one if it fails. All of them are in the European Union:
-          <ul>
-            <li>Kumi Systems e.U., Austria (overpass.kumi.systems); see its <a href="https://kumi.systems/en/legal/">privacy and legal notice</a>;</li>
-            <li>Private.coffee, a non-profit association in Austria (overpass.private.coffee); see its <a href="https://private.coffee/privacy.html">privacy policy</a>;</li>
-            <li>FOSSGIS e.V., Germany (overpass-api.de); see its <a href="https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen">terms of use and privacy information</a>.</li>
-          </ul>
-        </li>
-        <li>
           <strong>Esri</strong>, operated by Environmental Systems Research Institute, Inc., United States: the basemap
           tiles. It receives the area of the map being viewed. Transfers rely on the EU-US Data Privacy Framework, under
           which Esri is certified. See the
           <a href="https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement">Esri Privacy Statement</a>.
         </li>
       </ul>
+      <p>
+        Province boundaries, towns and villages come from OpenStreetMap data that is published together
+        with the app, so your browser loads them from the same server as the app itself. The data is prepared in
+        advance from extracts provided by Geofabrik GmbH; your browser never contacts Geofabrik or any OpenStreetMap
+        server.
+      </p>
 
       <h2>Data stored on your device</h2>
       <p>
@@ -127,8 +118,8 @@
       <h2>International transfers</h2>
       <p>
         GitHub, Cloudflare and Esri are based in the United States. Transfers of your data to them rely on the EU-US
-        Data Privacy Framework, under which they are certified. Open-Meteo (Switzerland) and the OpenStreetMap
-        Foundation (United Kingdom) are covered by adequacy decisions.
+        Data Privacy Framework, under which they are certified. Open-Meteo (Switzerland) is covered by an adequacy
+        decision.
       </p>
 
       <h2>Your rights</h2>

@@ -7,7 +7,7 @@ export interface ProvinceRecord {
   osmId: number;
   name: string;
   outline?: Geometry | null;
-  neighborIds?: number[];
+  geodataTimestamp?: string;
 }
 
 export interface Place {
@@ -23,6 +23,7 @@ export interface Place {
 export interface PlacesRecord {
   provinceId: number;
   fetchedAt: string;
+  osmTimestamp?: string;
   places: Place[];
 }
 
@@ -63,8 +64,7 @@ export interface Session {
   name: string;
   rangeFrom: string;
   rangeTo: string;
-  provinceId: number | null;
-  neighborIds: number[];
+  provinceIds: number[];
   variable: string;
   eclipseId?: string | null;
   day: string;

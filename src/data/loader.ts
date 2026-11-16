@@ -1,11 +1,10 @@
 import { CancelledError, describeError, throwIfCancelled, type ProgressReporter } from '../api/http';
-import { fetchProvinceOutline } from '../api/nominatim';
 import { fetchForecast } from '../api/openmeteo';
-import { fetchNeighborIds, fetchPlaces, fetchProvinceList } from '../api/overpass';
 import { OPEN_METEO } from '../config';
-import { forecasts, places, provinces } from '../store/repository';
+import { forecasts } from '../store/repository';
 import { addDays, daysBetween, isInWindow, openMeteoWindow } from '../time';
-import type { ForecastRecord, Place, ProvinceRecord } from '../types';
+import type { ForecastRecord, ProvinceRecord } from '../types';
+import { ensureProvinceGeodata } from './geodata';
 
 export interface ProvinceFailure {
   provinceName: string;
@@ -17,51 +16,8 @@ export interface RangeLoadResult {
   storedPairs: number;
   outsideWindowPairs: number;
   failures: ProvinceFailure[];
-  warnings: string[];
   fromNetwork: string[];
   cancelled: string[];
-}
-
-export async function refreshProvinceList(report: ProgressReporter): Promise<ProvinceRecord[]> {
-  const summaries = await fetchProvinceList(report);
-  if (summaries.length === 0) throw new Error('Overpass returned no provinces');
-  await provinces.mergeSummaries(summaries);
-  return provinces.all();
-}
-
-export async function ensureNeighbors(province: ProvinceRecord, report: ProgressReporter): Promise<number[]> {
-  if (province.neighborIds) return province.neighborIds;
-  const known = new Set((await provinces.all()).map((record) => record.osmId));
-  const neighborIds = (await fetchNeighborIds(province.osmId, report)).filter((id) => known.has(id));
-  await provinces.update(province.osmId, province.name, { neighborIds });
-  return neighborIds;
-}
-
-async function ensureOutline(
-  province: ProvinceRecord,
-  report: ProgressReporter,
-  cancel?: AbortSignal,
-): Promise<string | null> {
-  const stored = await provinces.get(province.osmId);
-  if (stored?.outline !== undefined) return null;
-  try {
-    const outline = await fetchProvinceOutline(province.osmId, report, cancel);
-    await provinces.update(province.osmId, province.name, { outline });
-    return null;
-  } catch (error) {
-    if (error instanceof CancelledError) throw error;
-    return `${province.name}: outline not available (${describeError(error)})`;
-  }
-}
-
-async function ensurePlaces(province: ProvinceRecord, report: ProgressReporter, cancel?: AbortSignal): Promise<Place[]> {
-  const stored = await places.get(province.osmId);
-  if (stored) return stored.places;
-  const fetched = await fetchPlaces(province.osmId, report, cancel);
-  if (fetched.length === 0) throw new Error('Overpass returned no places for this province');
-  throwIfCancelled(cancel);
-  await places.save({ provinceId: province.osmId, fetchedAt: new Date().toISOString(), places: fetched });
-  return fetched;
 }
 
 async function downloadSpan(
@@ -70,7 +26,7 @@ async function downloadSpan(
   report: ProgressReporter,
   cancel?: AbortSignal,
 ): Promise<number> {
-  const provincePlaces = await ensurePlaces(province, report, cancel);
+  const provincePlaces = await ensureProvinceGeodata(province, report, cancel);
   const pointForecasts = await fetchForecast(provincePlaces, span.first, span.last, report, cancel);
   throwIfCancelled(cancel);
   const source = { provider: OPEN_METEO.provider, model: OPEN_METEO.model, fetchedAt: new Date().toISOString() };
@@ -124,13 +80,13 @@ export async function loadRange(
   selected: ProvinceRecord[],
   observer: LoadObserver,
   cancel?: AbortSignal,
+  overwrite = false,
 ): Promise<RangeLoadResult> {
   const result: RangeLoadResult = {
     downloadedPairs: 0,
     storedPairs: 0,
     outsideWindowPairs: 0,
     failures: [],
-    warnings: [],
     fromNetwork: [],
     cancelled: [],
   };
@@ -144,7 +100,7 @@ export async function loadRange(
       continue;
     }
     observer.provinceStarted(province.name, index, selected.length);
-    const missing = days.filter((day) => !savedByDay.get(day)?.includes(province.osmId));
+    const missing = overwrite ? days : days.filter((day) => !savedByDay.get(day)?.includes(province.osmId));
     const downloadable = missing.filter((day) => isInWindow(day, window));
     result.storedPairs += days.length - missing.length;
     result.outsideWindowPairs += missing.length - downloadable.length;
@@ -159,8 +115,6 @@ export async function loadRange(
     }
     let saved = 0;
     try {
-      const outlineWarning = await ensureOutline(province, (message, waitMs) => observer.step(province.name, message, waitMs), cancel);
-      if (outlineWarning) result.warnings.push(outlineWarning);
       for (const span of contiguousSpans(downloadable)) {
         const report: ProgressReporter = (message, waitMs) =>
           observer.step(province.name, `${spanLabel(span)} · ${message}`, waitMs);

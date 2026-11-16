@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Geometry } from 'geojson';
-import { BASEMAP, DEFAULT_VIEW, PLACE_KINDS, type ColorVariable } from '../config';
+import { BASEMAP, DEFAULT_VIEW, HOURS_PER_DAY, PLACE_KINDS, type ColorVariable } from '../config';
 import type { SightLine } from '../eclipses/sightline';
 import type { ForecastPlace, Pin } from '../types';
 import { colorFor, cssVar } from './colors';
@@ -16,6 +16,18 @@ export interface OutlineShape {
   outline: Geometry;
 }
 
+export interface ProvinceShape {
+  id: number;
+  name: string;
+  outline: Geometry;
+}
+
+interface IndexedProvince {
+  shape: ProvinceShape;
+  bounds: L.LatLngBounds;
+  polygons: number[][][][];
+}
+
 export interface PinView {
   pin: Pin;
   line: SightLine | null;
@@ -28,11 +40,35 @@ export interface MapCallbacks {
   onRemovePin(pin: Pin): void;
   onPinMoved(pin: Pin, lat: number, lon: number): void;
   onPinSelected(pin: Pin): void;
+  onProvinceToggled(id: number): void;
+  onProvinceHovered(): void;
+  onReloadProvince(id: number): void;
+  isBusy(): boolean;
 }
 
 const COORDINATE_DECIMALS = 5;
+const RELOAD_ICON =
+  '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.5 1.8v2.6H9.9"/></svg>';
 const PLACE_PIN_EXTRA_RADIUS = 4;
 const PLACE_PIN_STROKE = 3;
+
+function polygonsOf(geometry: Geometry): number[][][][] {
+  if (geometry.type === 'Polygon') return [geometry.coordinates];
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates;
+  return [];
+}
+
+function insideRing(lon: number, lat: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+    const [xi, yi] = ring[index];
+    const [xj, yj] = ring[previous];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+const hoverCapable = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export const roundCoordinate = (value: number) => Number(value.toFixed(COORDINATE_DECIMALS));
 
@@ -49,6 +85,13 @@ export class MapView {
   private readonly map: L.Map;
   private readonly outlineRenderer: L.Canvas;
   private readonly dataRenderer: L.Canvas;
+  private readonly overviewRenderer: L.Canvas;
+  private readonly overviewLayer = L.layerGroup();
+  private readonly hoverLayer = L.layerGroup();
+  private readonly hoverTooltip = L.tooltip({ direction: 'top', offset: [0, -14], className: 'province-tooltip', opacity: 1 });
+  private provinceShapes: IndexedProvince[] = [];
+  private selectedProvinceIds = new Set<number>();
+  private hoveredProvinceId: number | null = null;
   private readonly outlineLayer = L.layerGroup();
   private readonly placeLayer = L.layerGroup();
   private readonly sightLineLayer = L.layerGroup();
@@ -57,7 +100,10 @@ export class MapView {
   private placePinMarkers: { marker: L.CircleMarker; place: RenderedPlace | undefined }[] = [];
   private tiles: L.TileLayer | null = null;
   private places: RenderedPlace[] = [];
+  private pinPlaces: RenderedPlace[] = [];
   private markers: L.CircleMarker[] = [];
+  private placeStyles: L.PathOptions[][] = [];
+  private appliedStyles: (L.PathOptions | undefined)[] = [];
   private outlines: OutlineShape[] = [];
   private pinViews: PinView[] = [];
   private variable: ColorVariable;
@@ -66,11 +112,14 @@ export class MapView {
 
   constructor(container: HTMLElement, variable: ColorVariable, private readonly callbacks: MapCallbacks) {
     this.variable = variable;
-    this.map = L.map(container, { preferCanvas: true, zoomControl: true }).setView(
+    this.map = L.map(container, { preferCanvas: true, zoomControl: true, tapHold: true }).setView(
       DEFAULT_VIEW.center,
       DEFAULT_VIEW.zoom,
     );
+    this.overviewRenderer = this.canvasPane('overview', 405, false);
     this.outlineRenderer = this.canvasPane('outlines', 410, false);
+    this.overviewLayer.addTo(this.map);
+    this.hoverLayer.addTo(this.map);
     this.dataRenderer = this.canvasPane('data', 420, true);
     this.map.createPane('pins').style.zIndex = '640';
     this.outlineLayer.addTo(this.map);
@@ -84,8 +133,20 @@ export class MapView {
         this.popupWasOpen = false;
         return;
       }
+      const province = this.provinceAt(event.latlng);
+      if (!province) return;
+      this.clearHover();
+      this.callbacks.onProvinceToggled(province.shape.id);
+    });
+    this.map.on('contextmenu', (event: L.LeafletMouseEvent) => {
+      event.originalEvent?.preventDefault();
+      this.clearHover();
       this.openAddPinPopup(event.latlng);
     });
+    this.map.on('mousemove', (event: L.LeafletMouseEvent) => {
+      if (hoverCapable()) this.hoverAt(event.latlng);
+    });
+    this.map.on('mouseout', () => this.clearHover());
     addEventListener('keydown', (event) => {
       if (event.key === 'Escape') this.map.closePopup();
     });
@@ -113,7 +174,9 @@ export class MapView {
 
   refreshTheme(): void {
     this.refreshBasemap();
+    this.drawOverview();
     this.drawOutlines();
+    this.computePlaceStyles();
     this.restylePlaces();
     this.drawOverlays();
   }
@@ -126,11 +189,11 @@ export class MapView {
   placeForPin(pin: Pin): RenderedPlace | undefined {
     const byNode =
       pin.osmNodeId !== undefined && pin.osmNodeId !== null
-        ? this.places.find((place) => place.osmNodeId === pin.osmNodeId)
+        ? this.pinPlaces.find((place) => place.osmNodeId === pin.osmNodeId)
         : undefined;
     return (
       byNode ??
-      this.places.find((place) => roundCoordinate(place.lat) === pin.lat && roundCoordinate(place.lon) === pin.lon)
+      this.pinPlaces.find((place) => roundCoordinate(place.lat) === pin.lat && roundCoordinate(place.lon) === pin.lon)
     );
   }
 
@@ -145,9 +208,27 @@ export class MapView {
     const lat = roundCoordinate(latlng.lat);
     const lon = roundCoordinate(latlng.lng);
     const button = popupButton('Add pin', () => this.callbacks.onAddPin(lat, lon));
+    const actions = document.createElement('div');
+    actions.className = 'popup-actions';
+    actions.append(button);
+    const province = this.provinceAt(latlng)?.shape;
+    if (province && this.selectedProvinceIds.has(province.id)) {
+      const reload = popupButton(`Reload ${province.name}`, () => {
+        this.map.closePopup();
+        this.callbacks.onReloadProvince(province.id);
+      });
+      reload.insertAdjacentHTML('afterbegin', RELOAD_ICON);
+      if (this.callbacks.isBusy()) {
+        reload.disabled = true;
+        reload.title = 'Wait for the current load to finish, or cancel it.';
+      } else {
+        reload.title = `Download the forecasts of ${province.name} again for the session's range and replace the stored days`;
+      }
+      actions.append(reload);
+    }
     const content = document.createElement('div');
     content.className = 'add-pin-popup';
-    content.append(`${lat.toFixed(COORDINATE_DECIMALS)}, ${lon.toFixed(COORDINATE_DECIMALS)}`, document.createElement('br'), button);
+    content.append(`${lat.toFixed(COORDINATE_DECIMALS)}, ${lon.toFixed(COORDINATE_DECIMALS)}`, actions);
     this.showPopup(latlng, content);
   }
 
@@ -184,9 +265,81 @@ export class MapView {
     this.map.closePopup();
   }
 
-  setOutlinesVisible(visible: boolean): void {
-    if (visible) this.outlineLayer.addTo(this.map);
-    else this.map.removeLayer(this.outlineLayer);
+  setOverviewVisible(visible: boolean): void {
+    if (visible) this.overviewLayer.addTo(this.map);
+    else this.map.removeLayer(this.overviewLayer);
+  }
+
+  setProvinceShapes(shapes: ProvinceShape[]): void {
+    this.provinceShapes = shapes.map((shape) => ({
+      shape,
+      bounds: L.geoJSON(shape.outline).getBounds(),
+      polygons: polygonsOf(shape.outline),
+    }));
+    this.drawOverview();
+  }
+
+  setSelectedProvinces(ids: Set<number>): void {
+    this.selectedProvinceIds = ids;
+    this.clearHover();
+  }
+
+  private overviewOptions() {
+    return { renderer: this.overviewRenderer, interactive: false };
+  }
+
+  private drawOverview(): void {
+    this.overviewLayer.clearLayers();
+    this.provinceShapes.forEach(({ shape }) =>
+      L.geoJSON(shape.outline, {
+        ...this.overviewOptions(),
+        style: { color: cssVar('--ink-2'), weight: 1, opacity: 0.35, fill: true, fillColor: cssVar('--ink'), fillOpacity: 0.02 },
+      }).addTo(this.overviewLayer),
+    );
+  }
+
+  private provinceAt(latlng: L.LatLng): IndexedProvince | undefined {
+    return this.provinceShapes.find(
+      ({ bounds, polygons }) =>
+        bounds.contains(latlng) &&
+        polygons.some(
+          (polygon) =>
+            insideRing(latlng.lng, latlng.lat, polygon[0]) &&
+            !polygon.slice(1).some((hole) => insideRing(latlng.lng, latlng.lat, hole)),
+        ),
+    );
+  }
+
+  private hoverAt(latlng: L.LatLng): void {
+    const province = this.provinceAt(latlng);
+    if (!province) {
+      this.clearHover();
+      return;
+    }
+    if (province.shape.id !== this.hoveredProvinceId) {
+      this.hoveredProvinceId = province.shape.id;
+      this.hoverLayer.clearLayers();
+      L.geoJSON(province.shape.outline, {
+        ...this.overviewOptions(),
+        style: { color: cssVar('--accent'), weight: 2, opacity: 0.9, fill: true, fillColor: cssVar('--accent'), fillOpacity: 0.08 },
+      }).addTo(this.hoverLayer);
+      const selected = this.selectedProvinceIds.has(province.shape.id);
+      this.hoverTooltip.setContent(
+        `${escapeHtml(province.shape.name)} <span class="muted">· click to ${selected ? 'remove' : 'select'}</span>`,
+      );
+      this.map.getContainer().classList.add('province-pickable');
+      this.callbacks.onProvinceHovered();
+    }
+    this.hoverTooltip.setLatLng(latlng);
+    if (!this.map.hasLayer(this.hoverTooltip)) this.hoverTooltip.addTo(this.map);
+  }
+
+  private clearHover(): void {
+    if (this.hoveredProvinceId === null) return;
+    this.hoveredProvinceId = null;
+    this.hoverLayer.clearLayers();
+    this.hoverTooltip.remove();
+    this.map.getContainer().classList.remove('province-pickable');
   }
 
   setOutlines(outlines: OutlineShape[]): void {
@@ -229,10 +382,25 @@ export class MapView {
     });
   }
 
-  setPlaces(places: RenderedPlace[]): void {
-    this.places = [...places].sort((a, b) => PLACE_KINDS[a.kind].drawOrder - PLACE_KINDS[b.kind].drawOrder);
+  setPlaces(places: RenderedPlace[], hour = this.hour, pinPlaces = places): void {
+    this.pinPlaces = pinPlaces;
+    const sorted = [...places].sort((a, b) => PLACE_KINDS[a.kind].drawOrder - PLACE_KINDS[b.kind].drawOrder);
+    const sameMarkers =
+      sorted.length === this.places.length &&
+      sorted.every((place, index) => place.id === this.places[index].id && place.kind === this.places[index].kind);
+    this.places = sorted;
+    this.hour = hour;
+    if (!sameMarkers) this.createPlaceMarkers();
+    this.computePlaceStyles();
+    this.restylePlaces();
+    if (sameMarkers) this.drawPlacePins();
+    else this.drawOverlays();
+  }
+
+  private createPlaceMarkers(): void {
     this.placeLayer.clearLayers();
-    this.markers = this.places.map((place) => {
+    this.appliedStyles = [];
+    this.markers = this.places.map((place, index) => {
       const marker = L.circleMarker([place.lat, place.lon], {
         renderer: this.dataRenderer,
         radius: PLACE_KINDS[place.kind].radius,
@@ -242,19 +410,48 @@ export class MapView {
       });
       marker.on('mouseover', () =>
         marker
-          .bindTooltip(placeTooltipHtml(place, this.variable, this.hour), { direction: 'top', offset: [0, -4] })
+          .bindTooltip(placeTooltipHtml(this.places[index], this.variable, this.hour), { direction: 'top', offset: [0, -4] })
           .openTooltip(),
       );
-      marker.on('click', () => this.openPlacePopup(place));
+      marker.on('click', () => this.openPlacePopup(this.places[index]));
       marker.addTo(this.placeLayer);
       return marker;
     });
-    this.restylePlaces();
-    this.drawOverlays();
+  }
+
+  private computePlaceStyles(): void {
+    const ring = cssVar('--ring');
+    const shared = new Map<string, L.PathOptions>();
+    const styleFor = (value: number | null): L.PathOptions => {
+      const fillColor = colorFor(value, this.variable);
+      const hasValue = value !== null;
+      const key = `${fillColor}|${hasValue}`;
+      let style = shared.get(key);
+      if (!style) {
+        style = { fillColor, color: ring, fillOpacity: hasValue ? 0.95 : 0.3, dashArray: hasValue ? undefined : '2,2' };
+        shared.set(key, style);
+      }
+      return style;
+    };
+    const colors = new Map<number | null, L.PathOptions>();
+    const cached = (value: number | null) => {
+      let style = colors.get(value);
+      if (!style) {
+        style = styleFor(value);
+        colors.set(value, style);
+      }
+      return style;
+    };
+    this.placeStyles = this.places.map((place) => {
+      const series = place.series[this.variable.key];
+      return Array.from({ length: HOURS_PER_DAY }, (_, hour) => cached(series?.[hour] ?? null));
+    });
+    this.appliedStyles = [];
   }
 
   setVariable(variable: ColorVariable): void {
     this.variable = variable;
+    this.computePlaceStyles();
     this.restylePlaces();
   }
 
@@ -264,16 +461,11 @@ export class MapView {
   }
 
   private restylePlaces(): void {
-    const ring = cssVar('--ring');
-    this.places.forEach((place, index) => {
-      const value = place.series[this.variable.key]?.[this.hour] ?? null;
-      const hasValue = value !== null;
-      this.markers[index].setStyle({
-        fillColor: colorFor(value, this.variable),
-        color: ring,
-        fillOpacity: hasValue ? 0.95 : 0.3,
-        dashArray: hasValue ? undefined : '2,2',
-      });
+    this.markers.forEach((marker, index) => {
+      const style = this.placeStyles[index]?.[this.hour];
+      if (!style || this.appliedStyles[index] === style) return;
+      marker.setStyle(style);
+      this.appliedStyles[index] = style;
     });
     this.restylePlacePins();
   }

@@ -7,7 +7,7 @@ import {
   type BackupDay,
   type BackupPin,
   type BackupSession,
-  type BackupV2,
+  type Backup,
   type ExportedForecastPlace,
   type ExportedPlace,
 } from './format';
@@ -45,9 +45,9 @@ function toBackupPin(pin: Pin): BackupPin {
   };
 }
 
-export async function buildSessionBackup({ session, pins }: SessionExport): Promise<BackupV2> {
+export async function buildSessionBackup({ session, pins }: SessionExport): Promise<Backup> {
   const { range } = session;
-  const sessionProvinceIds = new Set([...(session.provinceId !== null ? [session.provinceId] : []), ...session.neighborIds]);
+  const sessionProvinceIds = new Set(session.provinceIds);
   const records = (await forecasts.inRange(range.from, range.to)).filter((record) =>
     sessionProvinceIds.has(record.provinceId),
   );
@@ -106,7 +106,7 @@ export function sessionFileName(session: BackupSession): string {
   return `${slugify(session.name)}_${session.range.from}_${session.range.to}.json`;
 }
 
-export async function downloadSessionBackup(spec: SessionExport): Promise<{ backup: BackupV2; fileName: string }> {
+export async function downloadSessionBackup(spec: SessionExport): Promise<{ backup: Backup; fileName: string }> {
   const backup = await buildSessionBackup(spec);
   const fileName = sessionFileName(spec.session);
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });

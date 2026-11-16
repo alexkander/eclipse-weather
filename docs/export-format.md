@@ -1,15 +1,15 @@
 # Export and import formats
 
-**Export** (next to the session name) writes the current session as a backup (format v2): its range, provinces, variable and pins, plus the stored forecasts for the (day, province) pairs of its range and provinces (the main province and the ticked neighbours). It exports what is on screen, unsaved changes included. After an import, if none of the imported days fall inside the current range, the range moves to cover the imported days. **Import…** (in the session picker, next to **+ New session**) reads v2 backups **and** v1 day files, one or more at a time. The schemas live in `src/io/format.ts`, the export in `src/io/export.ts`, and parsing, planning and applying in `src/io/import.ts`.
+**Export** (next to the session name) writes the current session as a backup (format v3): its range, selected provinces, variable and pins, plus the stored forecasts for the (day, province) pairs of its range and selected provinces. It exports what is on screen, unsaved changes included. After an import, if none of the imported days fall inside the current range, the range moves to cover the imported days. **Import…** (in the session picker, next to **+ New session**) reads v3 and v2 backups **and** v1 day files, one or more at a time. The schemas live in `src/io/format.ts`, the export in `src/io/export.ts`, and parsing, planning and applying in `src/io/import.ts`.
 
-## Backup v2 (`eclipse-weather/backup`)
+## Backup v3 (`eclipse-weather/backup`)
 
 File name: `<session-name-slug>_<from>_<to>.json`, for example `teruel-scouting_2026-08-10_2026-08-12.json`. The slug is the session name in lower case, without accents, with every run of other characters turned into `-`; an empty slug becomes `session`. Older exports were named `eclipse-weather-backup-<from>_<to>.json`; the name plays no part in import.
 
 ```jsonc
 {
   "format": "eclipse-weather/backup",          // required, exact string
-  "version": 2,                                // required, exact number
+  "version": 3,                                // required: 3, or 2 for older backups
   "exportedAt": "2026-11-15T15:00:00Z",        // informative
   "range": { "from": "2026-08-10", "to": "2026-08-12" },  // UTC days, inclusive; null for a pins-only backup
   "units": { "cloud_cover": "%", "visibility": "km", "...": "..." },  // informative
@@ -18,7 +18,7 @@ File name: `<session-name-slug>_<from>_<to>.json`, for example `teruel-scouting_
       "osmRelationId": 349002,                 // required
       "name": "Teruel",                        // required
       "outline": { "type": "Polygon", "coordinates": [] },  // GeoJSON geometry or null
-      "places": [                              // the province's Overpass place list, or null if it was never fetched
+      "places": [                              // the province's place list, or null if it was never fetched
         { "osmNodeId": 123456, "name": "Teruel", "lat": 40.3456, "lon": -1.1065, "kind": "city", "population": 35000 }
       ]
     }
@@ -48,15 +48,16 @@ File name: `<session-name-slug>_<from>_<to>.json`, for example `teruel-scouting_
   "session": {                                 // optional: present in session exports
     "name": "Teruel scouting",
     "range": { "from": "2026-08-10", "to": "2026-08-12" },
-    "provinceId": 349002,                      // or null
-    "neighborIds": [349045, 349048],
+    "provinceIds": [349002, 349005, 349030],   // the selected provinces, a flat set
     "variable": "cloud_cover",
     "eclipseId": "2026-08-12"                  // optional: the session's eclipse, used by every pin with a line; missing means null
   }
 }
 ```
 
-`session` is optional: v2 backups without it, and v1 day files, still import. When present it must be an object; import shows its `name` in the file list. **Import** merges into the active session and ignores the block. **Import as new session**, offered when a single file has the block, creates a separate session from it: name, range (missing parts fall back to the file's days), `provinceId`, `neighborIds`, `variable` (unknown → `cloud_cover`) and `eclipseId` (unknown → `null`), with the file's pins. It never switches the active session.
+`session` is optional: backups without it, and v1 day files, still import. When present it must be an object; import shows its `name` in the file list. **Import** merges into the active session and ignores the block. **Import as new session**, offered when a single file has the block, creates a separate session from it: name, range (missing parts fall back to the file's days), `provinceIds`, `variable` (unknown → `cloud_cover`) and `eclipseId` (unknown → `null`), with the file's pins. It never switches the active session.
+
+**Version 2** is the same format except that the session block selects with `"provinceId"` (a number or null) and `"neighborIds"` (an array). Import still reads it and takes the set `provinceId` + `neighborIds`, without duplicates, as `provinceIds`; exports always write version 3.
 
 ## Day file v1 (`eclipse-weather/day`, import only)
 

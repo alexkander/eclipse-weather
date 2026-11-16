@@ -63,8 +63,6 @@ export const PLACE_KINDS: Record<PlaceKind, { label: string; radius: number; dra
   hamlet: { label: 'Hamlet', radius: 3.5, drawOrder: 0 },
 };
 
-export const FETCHED_PLACE_KINDS: PlaceKind[] = ['city', 'town', 'village'];
-
 export const HOURS_PER_DAY = 24;
 
 export const ANALYTICS = {
@@ -94,23 +92,11 @@ export const OPEN_METEO = {
   maxForecastDays: 16,
 };
 
-export const OVERPASS = {
-  mirrors: [
-    'https://overpass.kumi.systems/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-    'https://overpass-api.de/api/interpreter',
-  ],
-  smallQueryTimeoutMs: 25000,
-  placesQueryTimeoutMs: 120000,
-  areaIdOffset: 3600000000,
-  spainRelationId: 1311341,
-  provinceAdminLevel: '6',
-};
-
-export const NOMINATIM = {
-  lookupUrl: 'https://nominatim.openstreetmap.org/lookup',
-  polygonThreshold: 0.004,
-  minIntervalMs: 1100,
+export const GEODATA = {
+  indexPath: 'geodata/index.json',
+  provincesPath: 'geodata/provinces',
+  overviewPath: 'geodata/overview.json',
+  timeoutMs: 30000,
 };
 
 export const BASEMAP = {

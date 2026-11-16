@@ -17,7 +17,7 @@ export const provinces = {
   get: (osmId: number) => getOne<ProvinceRecord>(STORES.provinces, osmId),
   save: (record: ProvinceRecord) => putOne(STORES.provinces, record),
 
-  async mergeSummaries(summaries: { osmId: number; name: string }[]): Promise<void> {
+  async mergeSummaries(summaries: Pick<ProvinceRecord, 'osmId' | 'name'>[]): Promise<void> {
     const existing = new Map((await this.all()).map((record) => [record.osmId, record]));
     await putMany(
       STORES.provinces,
@@ -77,8 +77,7 @@ export interface Settings {
   activeSessionId: string | null;
   seededSessions: string[];
   sessionName: string | null;
-  provinceId: number | null;
-  neighborIds: number[];
+  provinceIds: number[];
   day: string | null;
   hour: number;
   rangeFrom: string | null;
@@ -94,8 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activeSessionId: null,
   seededSessions: [],
   sessionName: null,
-  provinceId: null,
-  neighborIds: [],
+  provinceIds: [],
   day: null,
   hour: 12,
   rangeFrom: null,
