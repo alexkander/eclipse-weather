@@ -11,23 +11,23 @@ Clear Sky for the Eclipse (repository and package `eclipse-weather`) is a static
 | `src/time.ts` | UTC day arithmetic and the Open-Meteo day window. |
 | `src/api/` | `http.ts` (fetch with timeout, errors), `openmeteo.ts`. |
 | `src/data/geodata.ts` | Reads the static geodata (`public/geodata/`): the province index and one file per province, cached in IndexedDB by `osmTimestamp`. |
-| `src/data/loader.ts` | Orchestrates a load: places of each province, then forecasts. |
+| `src/data/loader.ts` | The background load queue (`LoadQueue`): one job per province and mode, run one at a time. |
 | `scripts/build-geodata.mjs` | Generates `public/geodata/` from the Geofabrik Spain extract with osmium (see [geodata.md](geodata.md)). |
 | `src/store/` | `db.ts` (IndexedDB wrapper), `repository.ts` (typed access per store). |
 | `src/eclipses/` | `data.ts` (Besselian elements), `local.ts` (local maximum), `sun.ts` (NOAA Sun position), `sightline.ts` (geodesic line and ticks). |
 | `src/map/` | `map-view.ts` (Leaflet), `colors.ts` (ramp), `popups.ts` (tooltip and popup HTML). |
-| `src/ui/` | `app.ts` (state and controls), `backup-dialogs.ts` (export and import panels), `panels.ts` (legend, ranking), `loading.ts` (load progress panel), `pin-tooltip.ts` (pin details tooltip), `status.ts` (status bar, commit hash), `dom.ts`. |
+| `src/ui/` | `app.ts` (state and controls), `backup-dialogs.ts` (export and import panels), `panels.ts` (legend, ranking), `loading.ts` (load progress card), `pin-tooltip.ts` (pin details tooltip), `status.ts` (status bar, commit hash), `dom.ts`. |
 | `src/io/` | `format.ts` (backup v2 and day v1 schemas), `export.ts` (backup), `import.ts` (parse, plan, apply). |
 
 ## Data flow
 
 1. At startup `geodata/index.json` gives the province list, which is merged into the `provinces` store. When a province is selected, its file `geodata/provinces/<id>.json` gives the outline and places, stored until the index announces another `osmTimestamp`.
-2. **Load** goes through `loader.loadRange(range, provinces)`. Each province is handled on its own:
-   - Days of the range already stored for that province are skipped, with no network.
-   - Missing days outside the Open-Meteo window are counted and reported, never requested.
-   - The remaining missing days are grouped into contiguous spans (`contiguousSpans`). For each span the app makes sure the province's geodata (outline and places) is stored, then requests every batch of 50 places once with `start_date`/`end_date` covering the span, splits the answer per day and stores one record per day.
-   - A failure in one province is reported and the remaining provinces still load.
-3. Rendering always reads from IndexedDB. The records of the whole range are read once (`forecasts.inRange`) and kept in memory per day, so moving the slider across days needs no further reads. They are read again after a range change, Load and Import. A day draws the places of the selected provinces that are stored for it, whether downloaded or imported; the coverage bar, the day summary, the ranking and the map all use that selected set.
+2. Downloads go through the load queue (see [Load queue](#load-queue)). Each job is one province with a list of days:
+   - The app enqueues only the days of the range inside the Open-Meteo window that are not stored for that province; days outside the window are reported, never requested.
+   - The days are grouped into contiguous spans (`contiguousSpans`). For each span the job makes sure the province's geodata is stored, then requests every batch of 50 places once with `start_date`/`end_date` covering the span.
+   - Each batch is split per day and merged into that day's record in the `partialForecasts` store as soon as it arrives. When the last batch of a span is in, each day's record is written to `forecasts` in the order of the province's places and its partial record is deleted in the same transaction.
+   - A failure in one job is shown with Retry and the queue moves on to the next job.
+3. Rendering always reads from IndexedDB. The records of the whole range are read once (`forecasts.inRange`, plus `partialForecasts.inRange` for the (day, province) pairs that have no complete record) and kept in memory per day, so moving the slider across days needs no further reads. They are read again after a range change and Import; while the queue runs, each stored batch replaces only that province's record for those days (`App.refreshStored`). A day draws the places of the selected provinces that are stored for it, whether downloaded or imported; the coverage bar, the day summary, the ranking and the map all use that selected set.
 4. Pins are stored. For each pin with `line` on, the session's eclipse gives the local maximum and the Sun's azimuth and altitude at that instant, then draws the sight line.
 
 ## Pins
@@ -92,7 +92,7 @@ The toolbar holds the session name, **Save** and **Export**. The rules for the d
 - **New session**: copies the current range, provinces, variable and slider position, takes the default name and an empty pin list, is saved at once and becomes active.
 - **Delete**: an inline "Delete …? Yes / No" row, never `window.confirm`. The active session's ✕ is disabled, as is every ✕ when only one session exists; `App.deleteSession` enforces both rules again.
 - **Unsaved changes**: when the active session is dirty, switching or creating first shows an inline choice. **Save and switch** saves and then switches, **Discard changes and switch** overwrites the working copy with the target, **Cancel** goes back to the list. Changes are never dropped without that choice.
-- **Import…** sits next to **+ New session**. It closes the popover and opens the file picker; the import dialog then works as before. It is disabled while Load runs, and the popover re-renders when the busy state changes.
+- **Import…** sits next to **+ New session**. It closes the popover and opens the file picker; the import dialog then works as before. It stays available while loads run.
 - **Keyboard and closing**: ↑/↓/Home/End move focus across New session, Import…, the choice buttons and the rows; Enter activates. The app's ←/→ hour shortcuts are ignored inside the popover. It closes on Escape (focus returns to the button), on a pointer press outside it, and after a switch or a new session.
 
 ## Seed sessions
@@ -120,11 +120,11 @@ The selection is a flat set of provinces (`provinceIds`) in which every province
 - **Overview layer.** At startup `geodata/overview.json` (every province, simplified at 0.015°) is drawn in its own canvas pane (`overview`, z-index 405, `pointer-events: none`) as thin borders with an almost transparent fill. **Show all province borders** hides it. Being non-interactive, it never takes clicks from places, pins or sight lines; the map finds the province itself with a bbox check and point-in-polygon (holes included, so enclaves such as Treviño resolve to Burgos).
 - **Hover** (only when `(hover: hover) and (pointer: fine)` matches): the province under the cursor gets an accent border and light fill, the cursor turns into a pointer, and a tooltip that follows the cursor says "<Name> · click to select" or "<Name> · click to remove". The first hover after the page loads also shows a hint in the status bar: "Right-click (long-press on touch) for Add pin and Reload."
 - **Click or tap toggles.** A click or tap on empty map inside a province toggles it (`onProvinceToggled` → `App.toggleProvince`): an unselected province is added and loaded, a selected one is removed. Outside every province a click does nothing, and so does a click that only closes an open popup. Places, pins and sight lines stop their own clicks, so they never toggle.
-- **Adding** (`App.addToSelection`) appends the province to `provinceIds`, fetches its geodata so its outline appears, then runs `App.runLoad` for that province only, with the same loading panel, progress, cancel, errors and Retry as **Load**; stored days are drawn at once with no network. It never refits the map: the user is clicking on it, and a refit would move the province under the next click. **Load** itself still loads every selected province, and is the only load that refits the map to the selection.
+- **Adding** (`App.addToSelection`) appends the province to `provinceIds` at once, enqueues its missing days (see [Load queue](#load-queue)) and fetches its geodata in the background so its outline appears; stored days are drawn at once with no network. It never refits the map: the user is clicking on it, and a refit would move the province under the next click. **Load** enqueues every selected province and is the only action that refits the map to the selection.
 - **Context menu.** Right-click on desktop, or a long-press on touch (Leaflet's `tapHold`, about 600 ms without moving), opens the popup with the coordinates and **Add pin**, which works anywhere. Inside a selected province it also offers **↻ Reload <name>**.
-- **Reload a province.** It closes the popup and runs `App.runLoad` for that province with `overwrite` set, so `loadRange` downloads every day of the session's range that Open-Meteo still serves and replaces the stored records. Days outside the window keep their stored records, and the status names them ("… outside the forecast window, kept stored data", or "… and not stored" when there is nothing stored). It does not touch the selection or the session draft, does not refit the map, and redraws the shown hour when it finishes. While another load runs the button is disabled, with the same message as the other controls in its title.
+- **Reload a province.** It closes the popup and enqueues a `reload` job for that province: every day of the session's range that Open-Meteo still serves is downloaded again and replaces the stored records. Days outside the window keep their stored records, and the status names them ("… outside the forecast window, kept stored data", or "… and not stored" when there is nothing stored). It does not touch the selection or the session draft and does not refit the map.
 - **Selected provinces** (Data & pins tab, `#selection`) lists the selection in alphabetical order, each row with a × (`Remove <name> from selection`). **Clear all** (`#selection-clear`) appears with two or more. With none it says "None. Click a province on the map to select it." Every list in the app (this one, loading order, outlines) is alphabetical; no element of the set is treated specially.
-- **Busy rule.** While a load runs, every selection change (map toggle, ×, Clear all) is refused with a status message, and the × and Clear all buttons are disabled. Refusing is simpler than cancelling part of a load and matches the other controls disabled during Load.
+- **Never blocked.** Selection changes always apply at once, also while loads run; removing a province cancels its jobs.
 - **Removing never deletes data.** Forecasts, places and outlines stay in IndexedDB. Only the selected provinces draw their places: `App.showDayData` splits the day's records once per selection or day change (never per slider event) into the selected records, whose places become markers, and all of the day's places, which `MapView` keeps (`pinPlaces`) only to colour place pins. Removing a province removes its markers at once; selecting it again draws them from the stored records, with no network.
 - **Pins are not places.** Every pin, free or on a place, stays on the map whatever the selection; a place pin keeps its forecast colour whenever the place is stored for the shown day.
 - **Same set everywhere.** The map markers, the bold outlines and labels (the `outlines` pane), the ranking (Places tab), the **Day data** summary and the coverage bar all use the selected provinces. With nothing selected the bar is empty and the summary says "no province selected".
@@ -134,18 +134,30 @@ The selection is a flat set of provinces (`provinceIds`) in which every province
 
 The sidebar has a tab list (`role="tablist"`) with **Data & pins** and **Places**. Arrow keys, Home and End move between tabs, and the active tab is saved in settings (`sidebarTab`). Both panels are always rendered, even when hidden, so switching is instant. Each panel scrolls on its own inside the sidebar. The pin tooltip closes when the Pins panel is hidden.
 
-**Startup and re-renders never await the network.** At startup the app draws everything it has stored first: the range, province list, the day's places and outlines, and the pins. Only then does it start network work, without awaiting it: the geodata index and the overview, then the files of the selected provinces, after which the outlines are redrawn. The only flows that wait on the network are the ones the user starts: **Load** and selecting a province.
+**Startup and re-renders never await the network.** At startup the app draws everything it has stored first: the range, province list, the day's places and outlines, and the pins. Only then does it start network work, without awaiting it: the geodata index and the overview, then the files of the selected provinces, after which the outlines are redrawn. Loads never block the UI either: they run in the background queue.
 
-## Loading progress and cancel
+## Load queue
 
-While **Load** runs, the button shows a spinner and "Loading…". Every control that could start conflicting work is disabled: From, To, the selection's × and Clear all, Export and Import. A panel at the top centre of the map, which stays pannable, shows:
+`LoadQueue` (`src/data/loader.ts`) runs one job at a time, first in first out, so Open-Meteo sees the same request pattern as a single sequential load. A job is a province, its days and a mode: `load` (missing days) or `reload` (every day of the range in the window, replacing stored records). Nothing else is ever blocked while it runs.
 
-- an overall bar over the selected provinces;
-- a title such as `Loading 2026-11-15 – 2026-11-17 · province 2/4`;
-- the current step, for example `Teruel · days 2026-11-15 – 2026-11-17 · places and outline…`, `Teruel · days 2026-11-15 – 2026-11-17 · forecast batch 3/5 (Open-Meteo, 239 places)…`, or `Teruel · waiting 62 s (Open-Meteo rate limit, attempt 2/8)… 41 s left`, with a live countdown;
-- the finished provinces, each marked ✓ (saved, or already saved with no network), ✗ (failed, with the reason) or – (cancelled).
+- **Enqueue.** Selecting a province enqueues its missing days; **Load** does the same for every selected province (and is the only one that refits the map); **↻ Reload** enqueues a `reload` job. Days are merged into a queued job of the same province and mode. Days already covered by the running job are not enqueued again. If nothing is missing, the status says so and no job is created.
+- **Remove.** Removing a province from the selection (map click, ×, Clear all) drops its queued jobs and aborts its running job at once: the in-flight request is aborted, a pause or retry wait ends, batches already stored stay in `partialForecasts`, and the next job starts. Selecting it again enqueues what is still missing, and the job fetches only the places that are not yet in the partial records of every day of the span. A quick on → off → on leaves one job.
+- **Range change.** Queued jobs keep only the days of the new range; a running job with days outside it is aborted and re-enqueued at the front with the remaining days. Provinces that had a `load` job also get the new range's missing days. Without a job, changing the range downloads nothing; **Load** does.
+- **Session switch** cancels every job. **Export** writes what is stored (complete records only); **Import** may run during a load, and a job skips the days that became complete in the meantime.
+- **Reload** writes its batches into `partialForecasts` too; the old complete record stays shown until the span completes and replaces it. A cancelled or failed reload deletes its partial records for days that still have a complete record. A range change restarts its span from the first batch.
+- **Errors.** A failed job stays in the queue as `failed`, with **Retry** (in the card and in the status bar) and a dismiss ×, and the queue moves on.
 
-The steps come from `loader.loadRange(range, provinces, observer, signal)`. **Cancel** aborts the shared `AbortSignal`, which `fetchText` and the retry and batch waits honour. Provinces and spans already finished stay saved. A span interrupted halfway saves nothing, because its records are only written after every batch of the span has arrived; earlier spans of the same province are kept. Provinces not yet started are reported as cancelled. The panel closes and the busy state is cleared in `finally` blocks, so an error can never leave a stuck spinner or disabled controls. The summary stays in the status bar.
+**Pacing.** `fetchForecast` waits until 6 s (`OPEN_METEO.batchPauseMs`) have passed since the previous Open-Meteo request ended, whichever job made it; a module-level `nextRequestAt` is set when every request ends, also when it fails or is aborted. So batches keep the 6 s gap across jobs, and cancelling and re-adding provinces quickly cannot burst requests. The 429/5xx retries inside a request are unchanged (see [apis-and-limits.md](apis-and-limits.md)).
+
+**Progress card** (`#load-progress`, `LoadProgress` in `src/ui/loading.ts`), at the top right of the map, clear of the zoom control, shown only while jobs exist:
+
+- head: spinner, `Loading <province>`, `+N queued`, **Hide**/**Show** (collapses the list; loading continues) and **Cancel all**;
+- a bar and a line for the running job: `100/239 places · batch 3/5`, or `pause between batches · 4 s` and `Open-Meteo rate limit, retry 2/8 · 41 s` with a live countdown;
+- one row per job (running, queued, failed) with its days and a × to cancel it (or dismiss a failed one) without changing the selection; failed rows add **Retry**.
+
+The rows of **Selected provinces** show the same state: a small spinner with `done/total` for the running job, `queued`, or `failed`. Each finished job posts a line in the status bar ("Teruel: 5 day(s) downloaded and saved.", plus "All loads finished." when the queue is empty).
+
+**Streaming.** After each batch the queue calls `stored(provinceId, days)`. If the shown day is among them and the province is selected, `showDayData` runs again and `MapView.setPlaces` appends markers for the new places instead of rebuilding them (when the new set contains the old one), restyles for the shown hour and updates the ranking. The coverage bar counts only complete records, so a day turns full when its last batch is stored.
 
 ## Plain HTTP and errors
 

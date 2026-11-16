@@ -7,6 +7,7 @@ Every call is made from the browser. None of the APIs needs a key. The only thir
 - Endpoint: `https://api.open-meteo.com/v1/forecast`.
 - **Several locations per request.** `latitude` and `longitude` take comma-separated lists, and the answer is an array in the same order. A single location returns an object, not an array.
 - **Batches of 50 with a 6 s pause.** The free limit is a cost weighted by the number of locations, not a count of requests. Batches of 100 hit HTTP 429 on the seventh call, while 50 plus a 6 s pause stays under the limit.
+- **One queue, one request at a time.** Every download goes through the background load queue (see [architecture.md](architecture.md#load-queue)), which runs one province at a time. The 6 s pause is measured from the end of the previous request, whatever job made it, and also applies after a failed or aborted request, so selecting, removing and re-adding provinces quickly never sends requests closer together. A province with 239 places takes 5 requests, about 25 s; three provinces in a row about 1.5 min.
 - **Retries.** 429 and 5xx answers are retried up to 8 times. If the body mentions the *minutely* limit the app waits 62 s; otherwise it waits 10 s × attempt. Network errors also back off progressively. The 429 is the per-minute quota and the 503 is temporary overload; both clear on their own, and aborting after hundreds of places would waste the work already done.
 - **Parameters:**
   - `timezone=UTC`.

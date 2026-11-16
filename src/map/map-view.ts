@@ -43,7 +43,6 @@ export interface MapCallbacks {
   onProvinceToggled(id: number): void;
   onProvinceHovered(): void;
   onReloadProvince(id: number): void;
-  isBusy(): boolean;
 }
 
 const COORDINATE_DECIMALS = 5;
@@ -220,12 +219,7 @@ export class MapView {
         this.callbacks.onReloadProvince(province.id);
       });
       reload.insertAdjacentHTML('afterbegin', RELOAD_ICON);
-      if (this.callbacks.isBusy()) {
-        reload.disabled = true;
-        reload.title = 'Wait for the current load to finish, or cancel it.';
-      } else {
-        reload.title = `Download the forecasts of ${province.name} again for the session's range and replace the stored days`;
-      }
+      reload.title = `Download the forecasts of ${province.name} again for the session's range and replace the stored days`;
       actions.append(reload);
     }
     const content = document.createElement('div');

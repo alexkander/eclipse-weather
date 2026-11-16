@@ -590,37 +590,52 @@ button.on {
   background: var(--background);
 }
 
-.load-overlay {
+.load-progress {
   position: absolute;
   top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 10px;
   z-index: 1000;
-  width: min(440px, calc(100% - 24px));
-  padding: 10px 12px;
+  width: min(330px, calc(100% - 70px));
+  padding: 8px 10px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
-  font-size: 12.5px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  font-size: 12px;
 }
 
 .load-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .load-title {
-  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
+.load-extra {
+  flex: 1;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.load-toggle,
+.load-cancel-all {
+  flex: none;
+  padding: 2px 7px;
+  font-size: 11.5px;
+}
+
 .load-bar {
-  height: 6px;
-  margin: 8px 0 6px;
-  border-radius: 3px;
+  height: 4px;
+  margin: 6px 0 4px;
+  border-radius: 2px;
   background: var(--line);
   overflow: hidden;
 }
@@ -635,38 +650,78 @@ button.on {
 .load-current {
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.load-finished {
+.load-jobs {
   list-style: none;
   margin: 6px 0 0;
-  padding: 0;
-  max-height: 120px;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--line);
+  max-height: 140px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.load-finished li {
+.load-job {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-.load-mark {
-  width: 1em;
+.load-job-name {
   flex: none;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.load-downloaded .load-mark,
-.load-stored .load-mark {
-  color: var(--accent);
+.load-job-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.load-failed {
+.load-job.failed .load-job-name,
+.load-job.failed .load-job-detail {
   color: var(--error);
 }
 
-.load-cancelled {
+.load-job-cancel {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.selection-load {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
   color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.selection-load.failed {
+  color: var(--error);
+}
+
+.spinner.accent {
+  border-color: var(--line);
+  border-top-color: var(--accent);
+}
+
+.selection-load .spinner {
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
 }
 
 .spinner {

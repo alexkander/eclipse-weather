@@ -19,31 +19,41 @@ const roundCoordinate = (value: number) => value.toFixed(COORDINATE_DECIMALS);
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
+let nextRequestAt = 0;
+
+async function waitForTurn(report: ProgressReporter, cancel?: AbortSignal): Promise<void> {
+  const waitMs = nextRequestAt - Date.now();
+  if (waitMs <= 0) return;
+  report('pause between batches', waitMs);
+  await sleep(waitMs, cancel);
+}
+
 export async function fetchForecast(
   points: { lat: number; lon: number }[],
   firstDay: string,
   lastDay: string,
   report: ProgressReporter,
+  onBatch: (start: number, forecasts: PointForecast[]) => Promise<void>,
   cancel?: AbortSignal,
-): Promise<PointForecast[]> {
-  const forecasts: PointForecast[] = [];
+): Promise<void> {
   const batchCount = Math.ceil(points.length / OPEN_METEO.batchSize);
   for (let start = 0; start < points.length; start += OPEN_METEO.batchSize) {
     const batch = points.slice(start, start + OPEN_METEO.batchSize);
     const batchNumber = start / OPEN_METEO.batchSize + 1;
-    report(`forecast batch ${batchNumber}/${batchCount} (Open-Meteo, ${points.length} places)…`);
-    const body = await getWithRetry(batchUrl(batch, firstDay, lastDay), report, cancel);
+    await waitForTurn(report, cancel);
+    report(`batch ${batchNumber}/${batchCount}`);
+    let body: unknown;
+    try {
+      body = await getWithRetry(batchUrl(batch, firstDay, lastDay), report, cancel);
+    } finally {
+      nextRequestAt = Date.now() + OPEN_METEO.batchPauseMs;
+    }
     const locations: OpenMeteoLocation[] = Array.isArray(body) ? body : [body];
     if (locations.length !== batch.length) {
       throw new Error(`Open-Meteo answered ${locations.length} locations for ${batch.length} requested`);
     }
-    forecasts.push(...locations.map((location) => toPointForecast(location, firstDay, lastDay)));
-    if (start + OPEN_METEO.batchSize < points.length) {
-      report(`pause between batches (Open-Meteo rate limit)…`, OPEN_METEO.batchPauseMs);
-      await sleep(OPEN_METEO.batchPauseMs, cancel);
-    }
+    await onBatch(start, locations.map((location) => toPointForecast(location, firstDay, lastDay)));
   }
-  return forecasts;
 }
 
 function batchUrl(batch: { lat: number; lon: number }[], firstDay: string, lastDay: string): string {
@@ -80,7 +90,7 @@ async function getWithRetry(url: string, report: ProgressReporter, cancel?: Abor
             ? 'Open-Meteo rate limit'
             : `Open-Meteo HTTP ${error.status}`
           : 'Open-Meteo network error';
-      report(`waiting ${Math.round(waitMs / 1000)} s (${reason}, attempt ${attempt + 1}/${OPEN_METEO.maxAttempts})…`, waitMs);
+      report(`${reason}, retry ${attempt + 1}/${OPEN_METEO.maxAttempts}`, waitMs);
       await sleep(waitMs, cancel);
     }
   }

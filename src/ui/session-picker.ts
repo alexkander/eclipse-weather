@@ -13,7 +13,6 @@ export interface SessionPickerHost {
   switchTo(id: string): Promise<void>;
   createNew(): Promise<void>;
   remove(id: string): Promise<void>;
-  isBusy(): boolean;
   startImport(): void;
   report(error: unknown): void;
 }
@@ -146,10 +145,6 @@ export class SessionPicker {
     this.close();
   }
 
-  syncBusy(): void {
-    if (this.isOpen) this.render();
-  }
-
   private render(): void {
     const activeId = this.host.activeId();
     const newButton = element('button', {
@@ -166,7 +161,7 @@ export class SessionPicker {
       className: 'picker-import',
       textContent: 'Import…',
       title: 'Import backups or day files into this session',
-      disabled: this.working || this.host.isBusy(),
+      disabled: this.working,
     });
     importButton.dataset.nav = '';
     importButton.addEventListener('click', () => {

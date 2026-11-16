@@ -3,13 +3,13 @@ import { randomId } from '../id';
 import { COLOR_VARIABLES, HOURS_PER_DAY, RANGE, SEED_SESSIONS, type ColorVariable } from '../config';
 import { loadSeedSession } from '../data/seed';
 import { ensureProvinceGeodata, fetchProvinceOverview, syncProvinceIndex } from '../data/geodata';
-import { loadRange, type DaySpan, type RangeLoadResult } from '../data/loader';
+import { LoadQueue, type DaySpan, type JobMode, type JobOutcome, type LoadJob } from '../data/loader';
 import { ECLIPSES, eclipseById, type Eclipse } from '../eclipses/data';
 import { sightLine, type SightLine } from '../eclipses/sightline';
 import type { ImportResult } from '../io/import';
 import { MapView, roundCoordinate, type PinView, type RenderedPlace } from '../map/map-view';
 import { downloadSessionBackup } from '../io/export';
-import { forecasts, migrateLegacyPins, pins, provinces, sessions, settings, type Settings } from '../store/repository';
+import { forecasts, migrateLegacyPins, partialForecasts, pins, provinces, sessions, settings, type Settings } from '../store/repository';
 import {
   addDays,
   dayStartMs,
@@ -27,7 +27,7 @@ import {
 import type { ForecastRecord, Pin, ProvinceRecord, Session } from '../types';
 import { byId, element, option } from './dom';
 import { BackupDialogs } from './backup-dialogs';
-import { LoadingOverlay } from './loading';
+import { LoadProgress, jobProgressText } from './loading';
 import { PinTooltip } from './pin-tooltip';
 import { SessionPicker } from './session-picker';
 import { formatValue, windText } from '../map/popups';
@@ -51,8 +51,6 @@ const CLEAR_ICON =
 const TRASH_ICON =
   '<svg viewBox="0 0 16 16" width="1.05em" height="1.05em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"/></svg>';
 
-type LoadMode = 'load' | 'add' | 'reload';
-
 export class App {
   private readonly status = new StatusBar();
   private readonly backup = new BackupDialogs(
@@ -72,7 +70,6 @@ export class App {
   private places: RenderedPlace[] = [];
   private pinList: Pin[] = [];
   private selectedPinId: string | null = null;
-  private busy = false;
   private session: Session | null = null;
   private savedFlashTimer: number | undefined;
   private mapHintShown = false;
@@ -113,12 +110,21 @@ export class App {
   };
 
   private readonly pinTooltip: PinTooltip;
-  private readonly sessionPicker: SessionPicker;
+  private readonly progress = new LoadProgress({
+    cancelJob: (jobId) => this.queue.cancelJob(jobId),
+    cancelAll: () => this.queue.cancelAll(),
+    retry: (jobId) => this.queue.retry(jobId),
+  });
+  private readonly queue = new LoadQueue({
+    changed: () => this.renderLoads(),
+    stored: (provinceId, days) => this.guard(() => this.refreshStored(provinceId, days)),
+    finished: (job, outcome, detail) => this.loadFinished(job, outcome, detail),
+  });
 
   private constructor(initial: Settings) {
     this.state = initial;
     this.pinTooltip = new PinTooltip(byId('panel-provinces'));
-    this.sessionPicker = new SessionPicker(this.ui.sessionPicker, {
+    new SessionPicker(this.ui.sessionPicker, {
       list: () => sessions.all(),
       activeId: () => this.session?.id ?? null,
       isDirty: () => this.isDirty(),
@@ -127,7 +133,6 @@ export class App {
       switchTo: (id) => this.switchSession(id),
       createNew: () => this.createSession(),
       remove: (id) => this.deleteSession(id),
-      isBusy: () => this.busy,
       startImport: () => this.ui.importFile.click(),
       report: (error) => this.status.show(`Something went wrong: ${describeError(error)}`, 'error'),
     });
@@ -140,7 +145,6 @@ export class App {
       onProvinceToggled: (id) => this.guard(() => this.toggleProvince(id)),
       onProvinceHovered: () => this.showMapHint(),
       onReloadProvince: (id) => this.guard(() => this.reloadProvince(id)),
-      isBusy: () => this.busy,
     });
   }
 
@@ -306,29 +310,6 @@ export class App {
     });
   }
 
-  private setBusy(busy: boolean): void {
-    this.busy = busy;
-    const ui = this.ui;
-    [ui.load, ui.rangeFrom, ui.rangeTo, ui.importFile, ui.exportSession].forEach(
-      (control) => (control.disabled = busy),
-    );
-    this.sessionPicker.syncBusy();
-    ui.selectionClear.disabled = busy;
-    ui.selection.querySelectorAll('button').forEach((button) => (button.disabled = busy));
-    ui.load.classList.toggle('loading', busy);
-    ui.load.replaceChildren(...(busy ? [element('span', { className: 'spinner' }), 'Loading…'] : ['Load']));
-  }
-
-  private async runExclusive(task: () => Promise<void>): Promise<void> {
-    if (this.busy) return;
-    this.setBusy(true);
-    try {
-      await task();
-    } finally {
-      this.setBusy(false);
-    }
-  }
-
   private async loadProvinceList(): Promise<void> {
     try {
       await syncProvinceIndex();
@@ -380,19 +361,22 @@ export class App {
           type: 'button',
           className: 'icon-button pin-icon selection-remove',
           title: `Remove ${province.name} from selection`,
-          disabled: this.busy,
         });
         remove.setAttribute('aria-label', `Remove ${province.name} from selection`);
         remove.innerHTML = CLEAR_ICON;
         remove.addEventListener('click', () => this.guard(() => this.removeFromSelection(province.osmId)));
-        return element('li', {}, [element('span', { className: 'name', textContent: province.name }), remove]);
+        const job = this.queue.jobsFor(province.osmId)[0];
+        const status = job
+          ? [
+              element('span', { className: `selection-load ${job.state}`, title: job.state === 'failed' ? job.error ?? '' : `${job.message}` }, [
+                ...(job.state === 'failed' ? [] : [element('span', { className: 'spinner accent' })]),
+                jobProgressText(job),
+              ]),
+            ]
+          : [];
+        return element('li', {}, [element('span', { className: 'name', textContent: province.name }), ...status, remove]);
       }),
     );
-  }
-
-  private refuseWhileBusy(): boolean {
-    if (this.busy) this.status.show('Wait for the current load to finish, or cancel it, before changing the selection.', 'warning');
-    return this.busy;
   }
 
   private async changeSelection(provinceIds: number[]): Promise<void> {
@@ -403,12 +387,12 @@ export class App {
   }
 
   private async clearSelection(): Promise<void> {
-    if (this.refuseWhileBusy()) return;
+    this.state.provinceIds.forEach((id) => this.queue.cancelProvince(id));
     await this.changeSelection([]);
   }
 
   private async removeFromSelection(osmId: number): Promise<void> {
-    if (this.refuseWhileBusy()) return;
+    this.queue.cancelProvince(osmId);
     await this.changeSelection(this.state.provinceIds.filter((id) => id !== osmId));
   }
 
@@ -418,18 +402,90 @@ export class App {
   }
 
   private showMapHint(): void {
-    if (this.mapHintShown || this.busy) return;
+    if (this.mapHintShown) return;
     this.mapHintShown = true;
     this.status.show('Right-click (long-press on touch) for Add pin and Reload.');
   }
 
   private async addToSelection(osmId: number): Promise<void> {
-    if (this.refuseWhileBusy()) return;
     const province = this.provinceById(osmId);
     if (!province) return;
+    const queued = this.enqueueMissing(province, 'load');
+    if (!queued) this.status.show(this.nothingToLoadMessage(province));
     if (!this.state.provinceIds.includes(osmId)) await this.changeSelection([...this.state.provinceIds, osmId]);
-    await this.ensureSelectedGeodata();
-    await this.runLoad([province], 'add', () => this.addToSelection(osmId));
+    await this.ensureProvinceOutline(province);
+  }
+
+  private async ensureProvinceOutline(province: ProvinceRecord): Promise<void> {
+    try {
+      await ensureProvinceGeodata(province);
+    } catch (error) {
+      this.status.show(`Could not load the places and outline of ${province.name} (${describeError(error)}).`, 'error', {
+        label: 'Retry',
+        run: () => this.guard(() => this.ensureProvinceOutline(province)),
+      });
+      return;
+    }
+    if (this.state.provinceIds.includes(province.osmId)) await this.renderDay();
+  }
+
+  private missingDays(province: ProvinceRecord, mode: JobMode): string[] {
+    const window = openMeteoWindow();
+    return this.rangeDays.filter(
+      (day) => isInWindow(day, window) && (mode === 'reload' || !this.savedDays.get(day)?.includes(province.osmId)),
+    );
+  }
+
+  private enqueueMissing(province: ProvinceRecord, mode: JobMode): boolean {
+    const days = this.missingDays(province, mode);
+    this.queue.enqueue(province, days, mode);
+    return days.length > 0;
+  }
+
+  private nothingToLoadMessage(province: ProvinceRecord): string {
+    const stored = this.rangeDays.filter((day) => this.savedDays.get(day)?.includes(province.osmId)).length;
+    const outside = this.rangeDays.length - stored;
+    return `${province.name}: ${stored}/${this.rangeDays.length} day(s) already saved, no network used${outside ? `; ${outside} outside the Open-Meteo window` : ''}.`;
+  }
+
+  private renderLoads(): void {
+    this.progress.render(this.queue.list);
+    this.renderSelectionList();
+  }
+
+  private async refreshStored(provinceId: number, days: string[]): Promise<void> {
+    const shown = days.filter((day) => this.rangeRecords.has(day));
+    if (!shown.length) return;
+    let completed = false;
+    for (const day of shown) {
+      const complete = await forecasts.get(day, provinceId);
+      const record = complete ?? (await partialForecasts.get(day, provinceId));
+      if (!record || !this.rangeRecords.has(day)) continue;
+      const others = (this.rangeRecords.get(day) ?? []).filter((candidate) => candidate.provinceId !== provinceId);
+      this.rangeRecords.set(day, [...others, record]);
+      if (complete) {
+        const ids = this.savedDays.get(day) ?? [];
+        if (!ids.includes(provinceId)) {
+          this.savedDays.set(day, [...ids, provinceId]);
+          completed = true;
+        }
+      }
+    }
+    if (shown.includes(this.day) && this.state.provinceIds.includes(provinceId)) {
+      this.showDayData();
+      this.renderPanels();
+    }
+    if (completed) this.renderCoverage();
+    this.renderDaySummary();
+  }
+
+  private loadFinished(job: LoadJob, outcome: JobOutcome, detail: string): void {
+    const name = job.mode === 'reload' ? `Reload ${job.province.name}` : job.province.name;
+    if (outcome === 'failed') {
+      this.status.show(`${name} failed: ${detail}`, 'error', { label: 'Retry', run: () => this.queue.retry(job.id) });
+    } else if (outcome === 'downloaded') {
+      this.status.show(`${name}: ${detail}.${this.queue.list.some((other) => other.state !== 'failed') ? '' : ' All loads finished.'}`);
+    }
   }
 
   private provinceById(osmId: number): ProvinceRecord | undefined {
@@ -488,6 +544,7 @@ export class App {
     }
     input.classList.remove('invalid');
     await this.setRange(from, to);
+    this.replanLoads();
   }
 
   private async setRange(from: string, to: string): Promise<void> {
@@ -513,7 +570,12 @@ export class App {
 
   private async reloadRange(): Promise<void> {
     this.savedDays = await forecasts.savedProvinceIdsByDay();
-    const records = await forecasts.inRange(this.range.first, this.range.last);
+    const complete = await forecasts.inRange(this.range.first, this.range.last);
+    const completeKeys = new Set(complete.map((record) => `${record.day}|${record.provinceId}`));
+    const partial = (await partialForecasts.inRange(this.range.first, this.range.last)).filter(
+      (record) => !completeKeys.has(`${record.day}|${record.provinceId}`),
+    );
+    const records = [...complete, ...partial];
     this.rangeRecords = new Map(this.rangeDays.map((day) => [day, records.filter((record) => record.day === day)]));
     this.renderRangeInputs();
     this.renderTimeline();
@@ -779,63 +841,38 @@ export class App {
   private async loadSelected(): Promise<void> {
     const selected = this.selectedProvinces();
     if (!selected.length) {
-      this.status.show('Choose a province first: click it on the map or type it in Province.', 'warning');
+      this.status.show('Choose a province first: click it on the map.', 'warning');
       return;
     }
-    await this.runLoad(selected, 'load', () => this.loadSelected());
+    const queued = selected.filter((province) => this.enqueueMissing(province, 'load')).map((province) => province.name);
+    const stored = selected.filter((province) => !queued.includes(province.name)).map((province) => province.name);
+    this.map.fitToContent();
+    const parts = [
+      ...(queued.length ? [`Queued: ${queued.join(', ')}.`] : []),
+      ...(stored.length ? [`Nothing to download for ${stored.join(', ')}.`] : []),
+    ];
+    this.status.show(parts.join(' '));
   }
 
   private async reloadProvince(osmId: number): Promise<void> {
-    if (this.refuseWhileBusy()) return;
     const province = this.provinceById(osmId);
     if (!province) return;
-    await this.runLoad([province], 'reload', () => this.reloadProvince(osmId));
+    const window = openMeteoWindow();
+    const outside = this.rangeDays.filter((day) => !isInWindow(day, window));
+    const kept = outside.filter((day) => this.savedDays.get(day)?.includes(osmId));
+    const empty = outside.filter((day) => !kept.includes(day));
+    const messages: string[] = [];
+    const queued = this.enqueueMissing(province, 'reload');
+    messages.push(queued ? `Reload of ${province.name} queued.` : `Nothing to reload for ${province.name}.`);
+    if (kept.length) messages.push(`${kept.join(', ')} ${kept.length === 1 ? 'is' : 'are'} outside the forecast window, kept stored data.`);
+    if (empty.length) messages.push(`${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} outside the forecast window and not stored.`);
+    this.status.show(messages.join(' '), outside.length ? 'warning' : 'info');
   }
 
-  private async runLoad(selected: ProvinceRecord[], mode: LoadMode, retryLoad: () => Promise<void>): Promise<void> {
-    const overwrite = mode === 'reload';
-    await this.runExclusive(async () => {
-      const range = this.range;
-      const label = range.first === range.last ? range.first : `${range.first} – ${range.last}`;
-      this.status.show(`Loading ${label}…`);
-      const cancel = new AbortController();
-      const overlay = new LoadingOverlay(() => cancel.abort());
-      overlay.open(label, selected.length);
-      let result: RangeLoadResult;
-      try {
-        result = await loadRange(range, selected, overlay, cancel.signal, overwrite);
-      } finally {
-        overlay.close();
-      }
-      this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-      await this.reloadRange();
-      if (mode === 'load') this.map.fitToContent();
-      const messages: string[] = [];
-      if (result.downloadedPairs) {
-        messages.push(`Downloaded and saved ${result.downloadedPairs} day × province pair(s) for ${result.fromNetwork.join(', ')}.`);
-      }
-      if (result.storedPairs) messages.push(`${result.storedPairs} pair(s) already saved, no network used.`);
-      if (result.outsideWindowPairs && overwrite) {
-        const window = openMeteoWindow();
-        const outside = this.rangeDays.filter((day) => !isInWindow(day, window));
-        const ids = selected.map((province) => province.osmId);
-        const kept = outside.filter((day) => ids.every((id) => this.savedDays.get(day)?.includes(id)));
-        const empty = outside.filter((day) => !kept.includes(day));
-        if (kept.length) messages.push(`${kept.join(', ')} ${kept.length === 1 ? 'is' : 'are'} outside the forecast window, kept stored data.`);
-        if (empty.length) messages.push(`${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} outside the forecast window and not stored.`);
-      } else if (result.outsideWindowPairs) {
-        messages.push(`${result.outsideWindowPairs} missing pair(s) are outside the Open-Meteo window and were skipped.`);
-      }
-      result.failures.forEach((failure) => messages.push(`${failure.provinceName} failed: ${failure.message}`));
-      if (result.cancelled.length) messages.push(`Cancelled: ${result.cancelled.join(', ')} (finished days are kept).`);
-      const level = result.failures.length
-        ? 'error'
-        : result.cancelled.length || result.outsideWindowPairs
-          ? 'warning'
-          : 'info';
-      const retry = result.failures.length ? { label: 'Retry', run: () => this.guard(retryLoad) } : null;
-      this.status.show(messages.join(' ') || 'Nothing to load.', level, retry);
-    });
+  private replanLoads(): void {
+    this.queue.retain(this.rangeDays);
+    const loading = new Set(this.queue.list.filter((job) => job.mode === 'load' && job.state !== 'failed').map((job) => job.province.osmId));
+    for (const province of this.selectedProvinces()) if (loading.has(province.osmId)) this.enqueueMissing(province, 'load');
   }
 
   private sessionDisplayName(): string {
@@ -947,6 +984,7 @@ export class App {
   }
 
   private async activateSession(session: Session): Promise<void> {
+    this.queue.cancelAll();
     this.pinTooltip.hide();
     this.map.closePopup();
     await pins.replaceAll(session.pins);
