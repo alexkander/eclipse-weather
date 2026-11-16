@@ -9,6 +9,7 @@ import {
   getOne,
   putMany,
   putOne,
+  readWrite,
   replaceAll,
 } from './db';
 
@@ -42,7 +43,11 @@ export const forecasts = {
   forDay: (day: string) => getAllByIndex<ForecastRecord>(STORES.forecasts, FORECAST_DAY_INDEX, day),
   inRange: (from: string, to: string) =>
     getAllByIndex<ForecastRecord>(STORES.forecasts, FORECAST_DAY_INDEX, IDBKeyRange.bound(from, to)),
-  save: (record: ForecastRecord) => putOne(STORES.forecasts, record),
+  save: (record: ForecastRecord) =>
+    readWrite([STORES.forecasts, STORES.partialForecasts], (stores) => {
+      stores.get(STORES.forecasts)!.put(record);
+      stores.get(STORES.partialForecasts)!.delete([record.day, record.provinceId]);
+    }),
 
   async savedProvinceIdsByDay(): Promise<Map<string, number[]>> {
     const byDay = new Map<string, number[]>();
@@ -52,6 +57,15 @@ export const forecasts = {
     }
     return byDay;
   },
+};
+
+export const partialForecasts = {
+  get: (day: string, provinceId: number) => getOne<ForecastRecord>(STORES.partialForecasts, [day, provinceId]),
+  inRange: (from: string, to: string) =>
+    getAllByIndex<ForecastRecord>(STORES.partialForecasts, FORECAST_DAY_INDEX, IDBKeyRange.bound(from, to)),
+  saveMany: (records: ForecastRecord[]) => putMany(STORES.partialForecasts, records),
+  removeMany: (keys: [string, number][]) =>
+    readWrite([STORES.partialForecasts], (stores) => keys.forEach((key) => stores.get(STORES.partialForecasts)!.delete(key))),
 };
 
 export const pins = {

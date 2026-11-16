@@ -1,10 +1,11 @@
 const DB_NAME = 'eclipse-weather';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export const STORES = {
   provinces: 'provinces',
   places: 'places',
   forecasts: 'forecasts',
+  partialForecasts: 'partialForecasts',
   pins: 'pins',
   settings: 'settings',
   sessions: 'sessions',
@@ -61,6 +62,10 @@ function upgrade(db: IDBDatabase, oldVersion: number, transaction: IDBTransactio
   if (!db.objectStoreNames.contains(STORES.forecasts)) {
     const forecasts = db.createObjectStore(STORES.forecasts, { keyPath: ['day', 'provinceId'] });
     forecasts.createIndex(FORECAST_DAY_INDEX, 'day');
+  }
+  if (!db.objectStoreNames.contains(STORES.partialForecasts)) {
+    const partial = db.createObjectStore(STORES.partialForecasts, { keyPath: ['day', 'provinceId'] });
+    partial.createIndex(FORECAST_DAY_INDEX, 'day');
   }
   if (!db.objectStoreNames.contains(STORES.pins)) db.createObjectStore(STORES.pins, { keyPath: 'id' });
   if (!db.objectStoreNames.contains(STORES.settings)) db.createObjectStore(STORES.settings);
@@ -135,6 +140,13 @@ export async function deleteOne(name: StoreName, key: IDBValidKey): Promise<void
   const objectStore = await store(name, 'readwrite');
   objectStore.delete(key);
   await completion(objectStore.transaction);
+}
+
+export async function readWrite(names: StoreName[], write: (stores: Map<StoreName, IDBObjectStore>) => void): Promise<void> {
+  const db = await openDatabase();
+  const transaction = db.transaction(names, 'readwrite');
+  write(new Map(names.map((name) => [name, transaction.objectStore(name)])));
+  await completion(transaction);
 }
 
 export async function replaceAll(name: StoreName, values: unknown[]): Promise<void> {
