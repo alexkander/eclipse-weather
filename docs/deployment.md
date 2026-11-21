@@ -5,7 +5,7 @@ The build is a static `dist/` folder with relative paths (`base: './'`). The sam
 | Target | URL | Workflow |
 | --- | --- | --- |
 | GitHub Pages | <https://alexkander.github.io/eclipse-weather/> | `.github/workflows/pages.yml` |
-| Home lab S3 (Garage) | <https://eclipse-weather.alexkander.dev> | `.github/workflows/deploy-homelab.yml` |
+| Home lab S3 (Garage) | <https://alexkander.dev/eclipse-weather/> | `.github/workflows/deploy-homelab.yml` |
 
 ## GitHub Pages
 
@@ -14,7 +14,8 @@ The build is a static `dist/` folder with relative paths (`base: './'`). The sam
 
 ## Home lab S3 (Garage)
 
-- **Bucket:** `eclipse-weather.alexkander.dev`, with Garage website mode on (`index.html` per directory, `404.html` as the error document).
+- **Bucket:** `eclipse-weather.alexkander.dev`, with Garage website mode on (`index.html` per directory, `404.html` as the error document). This is only the bucket name, not the public URL.
+- **Public URL:** the infrahomelab ingress routes `https://alexkander.dev/eclipse-weather/*` to the bucket, stripping the `/eclipse-weather` prefix, and redirects `/eclipse-weather` to `/eclipse-weather/`. The former address `https://eclipse-weather.alexkander.dev` answers with a 301 to the new URL. The trailing slash matters: every app path is relative (`base: './'`).
 - **Endpoint:** `https://s3.home.alexkander.dev`, path-style, region `garage`. It is reachable **only from the LAN or the tailnet**, so the GitHub-hosted runner first joins the tailnet with `tailscale/github-action` (pinned to v4.4.0, OIDC, `tags: tag:ci`).
 - **Trigger:** push to `main`, ignoring `docs/**` and `*.md`, plus manual dispatch. Concurrency group `deploy-homelab`; a running deployment is never cancelled.
 
@@ -43,7 +44,7 @@ The AWS CLI is preinstalled on `ubuntu-latest`. A local run needs it installed.
 
 ### Not-found pages
 
-Garage has no single-page-app fallback: an unknown path returns `404.html` with status 404. `public/404.html` is copied into `dist/` by Vite, and is a plain page with a link back to `./`. GitHub Pages uses the same file.
+Garage has no single-page-app fallback: an unknown path returns `404.html` with status 404. `public/404.html` is copied into `dist/` by Vite, and is a plain page with absolute links to `/eclipse-weather/` and `/eclipse-weather/privacy.html`, because it can be served at any depth. Both targets serve the app under that path, and GitHub Pages uses the same file.
 
 ### Rollback
 

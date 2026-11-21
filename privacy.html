@@ -13,7 +13,7 @@
     </header>
     <main class="policy">
       <h1>Privacy policy</h1>
-      <p class="muted">Last updated: <time id="policy-date" datetime="2026-11-16">November 16, 2026</time></p>
+      <p class="muted">Last updated: <time id="policy-date" datetime="2026-11-21">November 21, 2026</time></p>
       <p>
         Clear Sky for the Eclipse is a free web app that shows the cloud forecast along your line of sight to a solar eclipse.
         It has no accounts and no backend: everything you create stays in your browser. It measures traffic with a
@@ -29,7 +29,7 @@
       <p>Like any website, the servers that deliver the app receive your IP address, browser user agent and the page you request. This happens through the hosting providers:</p>
       <ul>
         <li>
-          <strong>eclipse-weather.alexkander.dev</strong> is self-hosted and delivered through Cloudflare, Inc., which processes your IP address as a provider (CDN and HTTPS). My own access logs are kept for a maximum of 14 days. See the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
+          <strong>alexkander.dev/eclipse-weather</strong> is self-hosted and delivered through Cloudflare, Inc., which processes your IP address as a provider (CDN and HTTPS). My own access logs are kept for a maximum of 14 days. The former address, eclipse-weather.alexkander.dev, redirects there. See the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
         </li>
         <li>
           <strong>alexkander.github.io/eclipse-weather</strong> is a mirror hosted by GitHub, Inc., which may keep server logs for security purposes. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.
@@ -39,7 +39,7 @@
 
       <h3>Analytics</h3>
       <p>
-        On eclipse-weather.alexkander.dev, I use Umami, an open-source analytics tool, to understand how the app is used:
+        On alexkander.dev/eclipse-weather, I use Umami, an open-source analytics tool, to understand how the app is used:
         how often it is opened, where visitors come from (the referring site), and when and from which region they visit.
         It runs on my own server at stats.alexkander.dev; the data is not shared with anyone, not used for advertising,
         and not combined with other sources. The GitHub Pages mirror is not measured.
@@ -64,7 +64,8 @@
       <p>
         You can object at any time: analytics does not load if your browser sends a Do Not Track or Global Privacy
         Control signal, or if you opt out here. Opting out stores a single flag in this browser so the choice is
-        remembered.
+        remembered. The app shares that flag with my website at alexkander.dev, because both run on the same site: opting
+        out here also opts you out there, and the other way round.
       </p>
       <div class="policy-actions">
         <button type="button" id="analytics-opt-out" hidden>Opt out of analytics</button>
@@ -105,11 +106,17 @@
       <p>
         Everything you create (sessions, pins, downloaded forecasts, provinces and places, and your settings such as
         the theme) is stored only in your browser's IndexedDB, together with the analytics opt-out flag in local
-        storage if you set it. This data never leaves your device and never reaches me. Export creates a file on your
+        storage if you set it. After you delete your data, a one-time notice in session storage tells this page to
+        confirm the deletion, and is removed as soon as it is shown. This data never leaves your device and never reaches me. Export creates a file on your
         device. Storing it is strictly necessary to provide the service you request (Article 5(3) of the ePrivacy
         Directive), so no consent banner is needed. The app sets no cookies.
       </p>
-      <p>You can delete everything at any time, here or by clearing this site's data in your browser:</p>
+      <p>
+        The app runs on the same site as my website at alexkander.dev, so it shares your browser's storage for that
+        site. Its own data is kept under its own name and never mixes with the website's. Clearing the data of
+        alexkander.dev in your browser deletes both the app's data and the website's.
+      </p>
+      <p>You can delete everything at any time, here or by clearing this site's data in your browser. The button below deletes only the app's data and keeps your analytics choice:</p>
       <div class="policy-actions" id="delete-local-data">
         <button type="button" id="delete-data" hidden>Delete all local data</button>
         <p id="delete-status" role="status" aria-live="polite"></p>

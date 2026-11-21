@@ -26,7 +26,7 @@ A web app with no backend for checking the cloud forecast in the direction you w
 - **Import…** (in the sessions list, next to **+ New session**) reads backups and older per-day files, shows what is new and what would conflict, and lets you skip or overwrite the conflicts. Imported pins join the current session; forecasts are shared by every session. A single file with a session block can instead be imported with **Import as new session**, which creates a separate session from it.
 - The button left of the title switches between the light and dark themes.
 
-Visit statistics: the production site at eclipse-weather.alexkander.dev counts page views with self-hosted, cookie-free Umami. Do Not Track and Global Privacy Control are respected. **Privacy** in the footer opens the privacy policy (`privacy.html`), which lists every service the app calls, offers an analytics opt-out and a button to delete all local data. Everything you create stays in your browser. See [docs/privacy.md](docs/privacy.md).
+Visit statistics: the production site at alexkander.dev/eclipse-weather counts page views with self-hosted, cookie-free Umami. Do Not Track and Global Privacy Control are respected. **Privacy** in the footer opens the privacy policy (`privacy.html`), which lists every service the app calls, offers an analytics opt-out and a button to delete all local data. Everything you create stays in your browser. See [docs/privacy.md](docs/privacy.md).
 
 ## Development
 
@@ -42,7 +42,7 @@ Node 24 or later is recommended (CI uses Node 24).
 
 ## Deployment
 
-Every push to `main` builds the app and publishes the same build to <https://eclipse-weather.alexkander.dev> and to the GitHub Pages mirror at <https://alexkander.github.io/eclipse-weather/>. See [docs/deployment.md](docs/deployment.md) for the details.
+Every push to `main` builds the app and publishes the same build to <https://alexkander.dev/eclipse-weather/> and to the GitHub Pages mirror at <https://alexkander.github.io/eclipse-weather/>. See [docs/deployment.md](docs/deployment.md) for the details.
 
 ## Documentation
 

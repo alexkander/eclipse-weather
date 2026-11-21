@@ -68,7 +68,7 @@ export const HOURS_PER_DAY = 24;
 export const ANALYTICS = {
   scriptUrl: 'https://stats.alexkander.dev/script.js',
   websiteId: '506e4160-8d1e-4a36-930e-3fb6eb3480b6',
-  host: 'eclipse-weather.alexkander.dev',
+  host: 'alexkander.dev',
 };
 
 export const SEED_SESSIONS = [{ id: 'eclipse-2026-08-12', file: 'seed/eclipse-2026-08-12.json' }];

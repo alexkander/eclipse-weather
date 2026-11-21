@@ -111,7 +111,7 @@ The toolbar holds the session name, **Save** and **Export**. The rules for the d
 
 ## Analytics and privacy
 
-`src/analytics.ts` loads the self-hosted Umami tracker only in production, on `eclipse-weather.alexkander.dev`, with a configured website id, no DNT/GPC signal and no `umami.disabled` opt-out. Besides the automatic page view, it sends a single `outbound-link` event carrying only the target hostname. The **Privacy** footer link goes to `privacy.html`, a second Vite entry (`build.rollupOptions.input`) with static policy text. Its script, `src/privacy.ts`, adds the analytics opt-out and **Delete all local data**. Details, records of processing and the date rule are in [privacy.md](privacy.md).
+`src/analytics.ts` loads the self-hosted Umami tracker only in production, on `alexkander.dev` (the app is served under `/eclipse-weather/`), with a configured website id, no DNT/GPC signal and no `umami.disabled` opt-out. Besides the automatic page view, it sends a single `outbound-link` event carrying only the target hostname. The **Privacy** footer link goes to `privacy.html`, a second Vite entry (`build.rollupOptions.input`) with static policy text. Its script, `src/privacy.ts`, adds the analytics opt-out and **Delete all local data**. Details, records of processing and the date rule are in [privacy.md](privacy.md).
 
 ## Selecting provinces
 
