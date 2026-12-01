@@ -99,12 +99,13 @@ The toolbar holds the session name, **Save** and **Export**. The rules for the d
 
 `SEED_SESSIONS` in `src/config.ts` lists bundled sessions as `{ id, file }`. For now there is one: `eclipse-2026-08-12` → `public/seed/eclipse-2026-08-12.json`, a v2 backup with a `session` block. The files sit in `public/`, so they are copied to `dist/` as static assets and fetched only when needed; they are never part of the JS bundle.
 
+- **First visit.** When there is no active session, no stored session and no pin (a new browser, or after **Delete all local data**), `App.openFirstSeed()` loads the first seed not yet in `settings.seededSessions` and makes it the active session, so the app opens on the stored forecast of that eclipse instead of an empty session. The status bar says so and points to **+ New session**. If the fetch or the import fails, the app creates the usual empty session and `runSeeds()` retries later. Existing users are never switched.
 - After the first render and after the default session is restored or created, `App.runSeeds()` runs without blocking anything. It handles every seed whose id is not in `settings.seededSessions`.
 - `loadSeedSession` (`src/data/seed.ts`) fetches the file relative to `document.baseURI` (so it works under the Pages sub-path), parses it with the normal import parser, and calls `importAsNewSession(file, false)`:
   - provinces, outlines, places and forecasts go to the shared stores, skipping every `(day, province)` that already exists, so user data is never overwritten;
   - a **separate** session record is created from the `session` block and the file's pins (name, range, provinces, variable, eclipse; day = the eclipse day when inside the range, hour 12).
 - Only after that succeeds is the id added to `settings.seededSessions`. A failed fetch or parse shows a warning in the status bar and is retried on the next start. A seed that succeeded never runs again, so deleting its session is final.
-- The active session never changes. The status bar says "Added session …", and the session appears in the picker.
+- Apart from the first visit, the active session never changes. The status bar says "Added session …", and the session appears in the picker.
 - To add a future eclipse: put its session backup under `public/seed/` and add an entry with a new id.
 
 **Import as new session** in the import dialog uses the same `importAsNewSession` path for a single file that has a `session` block. The **Overwrite existing data** checkbox applies to its forecasts, and the active session is not changed.

@@ -945,6 +945,7 @@ export class App {
       }
       return;
     }
+    if (await this.openFirstSeed()) return;
     const now = new Date().toISOString();
     const name = this.state.sessionName?.trim() || defaultSessionName(now);
     await this.update({ sessionName: name });
@@ -956,6 +957,23 @@ export class App {
     this.renderSaveState();
     if (this.pinList.length) {
       this.status.show(`Created session "${name}" with your ${this.pinList.length} existing pin(s).`);
+    }
+  }
+
+  private async openFirstSeed(): Promise<boolean> {
+    const seed = SEED_SESSIONS.find((candidate) => !this.state.seededSessions.includes(candidate.id));
+    if (!seed || this.state.activeSessionId || this.pinList.length || (await sessions.all()).length) return false;
+    this.status.show('Opening the bundled eclipse session…');
+    try {
+      const { session } = await loadSeedSession(seed);
+      await this.update({ seededSessions: [...this.state.seededSessions, seed.id] });
+      this.provinceList = (await provinces.all()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      await this.activateSession(session);
+      this.status.show(`Opened session "${session.name}": the stored forecast of that eclipse. + New session starts your own.`);
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
     }
   }
 
